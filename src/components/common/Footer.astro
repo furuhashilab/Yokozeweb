@@ -1,0 +1,168 @@
+---
+import { url } from '../../lib/url';
+import { terrain, lat, lon } from '../../lib/terrain';
+import { EXTERNAL, NAV } from '../../data/site';
+const t = terrain.town;
+---
+
+<footer class="ftr surface-dark" data-surface="dark">
+  <div class="ftr-contours" aria-hidden="true"></div>
+  <div class="ftr-grid wrap">
+    <div class="ftr-id">
+      <p class="ftr-word" aria-hidden="true">横瀬部</p>
+      <p class="ftr-org">
+        横瀬部<br />
+        青山学院大学 古橋研究室
+      </p>
+      <p class="ftr-summit t-mono">
+        武甲山付近 {lat(t.maxAt[1])} {lon(t.maxAt[0])}<br />
+        DEM10B 町域内最大 {t.maxElev} m
+      </p>
+    </div>
+
+    <nav class="ftr-col" aria-label="フッターのサイト内リンク">
+      <h2 class="ftr-h">サイト内</h2>
+      <ul>
+        {NAV.map((n) => <li><a href={url(n.href)}>{n.ja}</a></li>)}
+      </ul>
+    </nav>
+
+    <div class="ftr-col">
+      <h2 class="ftr-h">外部リンク</h2>
+      <ul>
+        {
+          EXTERNAL.map((l) => (
+            <li>
+              <a href={l.url} rel="noopener" target="_blank">
+                {l.label}
+                <span class="sr-only">（新しいタブで開きます）</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <div class="ftr-col ftr-credits">
+      <h2 class="ftr-h">クレジット</h2>
+      <dl>
+        <dt>写真</dt>
+        <dd>横瀬部 提供（2026年10月 横瀬町内で撮影）。ライセンス未確定のため、転載・再配布はできません。</dd>
+        <dt>等高線</dt>
+        <dd>国土地理院 標高タイル（DEM10B）を加工して作成</dd>
+        <dt>町域</dt>
+        <dd>国土数値情報（行政区域データ）国土交通省 を加工して作成</dd>
+        <dt>地図</dt>
+        <dd>地理院タイル（国土地理院）／活動地点の座標 © OpenStreetMap contributors（ODbL）</dd>
+      </dl>
+    </div>
+  </div>
+  <div class="ftr-base wrap t-mono">
+    <p>© 2026 横瀬部 / 古橋研究室</p>
+    <p><a href={url('/about/#sources')}>データの出典と生成条件</a></p>
+  </div>
+</footer>
+
+<style>
+  .ftr {
+    position: relative;
+    overflow: hidden;
+    padding-top: clamp(4rem, 10vw, 8rem);
+    border-top: 1px solid var(--rule-dark);
+  }
+  .ftr-contours {
+    position: absolute;
+    inset: 0;
+    background: var(--color-sage);
+    opacity: 0.16;
+    mask: var(--contours) 18% 72% / 220% auto no-repeat;
+    -webkit-mask: var(--contours) 18% 72% / 220% auto no-repeat;
+  }
+  .ftr-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 2.5rem 1rem;
+  }
+  .ftr-id {
+    grid-column: 1 / span 5;
+  }
+  .ftr-word {
+    margin: 0 0 1.5rem;
+    font-weight: 800;
+    font-size: clamp(3.5rem, 11vw, 9rem);
+    line-height: 0.9;
+    letter-spacing: 0.04em;
+    color: var(--color-paper);
+  }
+  .ftr-org {
+    margin: 0 0 1.25rem;
+    line-height: 1.8;
+  }
+  .ftr-summit {
+    color: var(--color-sage-light);
+  }
+  .ftr-col {
+    grid-column: span 2;
+    font-size: 0.875rem;
+  }
+  .ftr-credits {
+    grid-column: span 3;
+  }
+  .ftr-h {
+    margin: 0 0 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--color-sage-light);
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  li a {
+    display: inline-block;
+    padding-block: 0.35rem;
+    text-decoration: none;
+  }
+  li a:hover {
+    text-decoration: underline;
+  }
+  dl {
+    margin: 0;
+    line-height: 1.7;
+  }
+  dt {
+    color: var(--color-sage-light);
+    font-size: 0.75rem;
+    margin-top: 0.6rem;
+  }
+  dd {
+    margin: 0;
+  }
+  .ftr-base {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    margin-top: clamp(3rem, 8vw, 6rem);
+    padding-block: 1.25rem;
+    border-top: 1px solid var(--rule-dark);
+    color: var(--color-sage-light);
+  }
+  .ftr-base p {
+    margin: 0;
+  }
+  @media (max-width: 960px) {
+    .ftr-id {
+      grid-column: 1 / -1;
+    }
+    .ftr-col {
+      grid-column: span 6;
+    }
+    .ftr-credits {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

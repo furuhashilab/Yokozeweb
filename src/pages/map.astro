@@ -1,0 +1,68 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/common/PageHeader.astro';
+import FieldMap from '../components/map/FieldMap.astro';
+---
+
+<BaseLayout title="フィールドマップ" description="横瀬町の等高線と地形の陰影に、横瀬部が活動した場所を重ねた地図です。地点は一覧からも確認できます。">
+  <PageHeader
+    en="Field Map"
+    ja="フィールドマップ"
+    crop={[48, 48]}
+    zoom={150}
+    lead="横瀬町の等高線（20 m 間隔）と地形の陰影に、横瀬部が活動した場所を重ねています。地図を使えない環境でも、右（スマートフォンでは下）の一覧から同じ地点を確認できます。"
+  />
+  <section class="mapsec surface-dark" data-surface="dark" aria-label="地図と活動地点">
+    <div class="wrap">
+      <FieldMap mode="full" />
+    </div>
+    <div class="policy wrap">
+      <h2>地図に載せている地点について</h2>
+      <ul>
+        <li>Medium の記事で、その場所で活動したことを確認できた地点だけを載せています。</li>
+        <li>施設の所在地と、実際に活動した場所は区別しています。場所が特定できない活動（ブドウの収穫、日本酒マルシェなど）は地図に載せていません。</li>
+        <li>座標は OpenStreetMap から取得しています。推測による座標は登録していません。</li>
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .mapsec {
+    padding-block: clamp(2rem, 4vw, 3rem) clamp(4rem, 8vw, 7rem);
+  }
+  .policy {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    column-gap: 1rem;
+    margin-top: clamp(3rem, 6vw, 5rem);
+  }
+  h2 {
+    grid-column: 1 / span 4;
+    margin: 0;
+    font-size: 1.05rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid currentColor;
+    align-self: start;
+  }
+  ul {
+    grid-column: 6 / -1;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.925rem;
+  }
+  li {
+    padding-block: 0.8rem;
+    border-top: 1px solid var(--rule-dark);
+  }
+  @media (max-width: 860px) {
+    h2,
+    ul {
+      grid-column: 1 / -1;
+    }
+    ul {
+      margin-top: 1rem;
+    }
+  }
+</style>

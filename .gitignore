@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+.venv/
+scripts/.cache/
+scripts/out/
+.DS_Store
+*.log
+data-src/

@@ -1,0 +1,104 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import { url } from '../../lib/url';
+import { terrain, toSvg, lat, lon } from '../../lib/terrain';
+import { getPlaces } from '../../lib/places';
+
+/**
+ * 横瀬町の町域を、その内側の等高線だけで描いた図。活動地点を重ねる。
+ * 町域ポリゴンは国土数値情報 N03 から生成した GeoJSON を、等高線 SVG と同じ座標系に変換して使う。
+ */
+interface Props {
+  only?: string[];
+  caption?: string;
+}
+const { only, caption } = Astro.props;
+const gj = JSON.parse(fs.readFileSync(path.resolve('public/geojson/yokoze-boundary.geojson'), 'utf-8'));
+const geom = gj.features[0].geometry;
+const polys: number[][][][] = geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
+const d = polys
+  .map((poly) =>
+    poly
+      .map((ring) => 'M' + ring.map(([x, y]) => toSvg(x, y).map((v) => v.toFixed(1)).join(' ')).join('L') + 'Z')
+      .join(''),
+  )
+  .join('');
+const b = terrain.town.bounds;
+const [x0, y1] = toSvg(b[0], b[1]);
+const [x1, y0] = toSvg(b[2], b[3]);
+const pad = 40;
+const vb = [x0 - pad, y0 - pad, x1 - x0 + pad * 2, y1 - y0 + pad * 2].map((v) => v.toFixed(0)).join(' ');
+const [W, H] = terrain.size;
+const places = (await getPlaces()).filter((p) => !only || only.includes(p.id));
+const [smx, smy] = toSvg(terrain.town.maxAt[0], terrain.town.maxAt[1]);
+const uid = `town-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<figure class="town">
+  <svg viewBox={vb} role="img" aria-labelledby={`${uid}-t`}>
+    <title id={`${uid}-t`}>
+      横瀬町の町域と等高線{places.length ? `。活動地点：${places.map((p) => p.name).join('、')}` : ''}
+    </title>
+    <defs>
+      <clipPath id={`${uid}-clip`}><path d={d}></path></clipPath>
+    </defs>
+    <g clip-path={`url(#${uid}-clip)`}>
+      <image href={url('/terrain/yokoze-contours.svg')} x="0" y="0" width={W} height={H}></image>
+    </g>
+    <path d={d} class="town-edge"></path>
+    <g class="town-summit" transform={`translate(${smx} ${smy})`}>
+      <path d="M-9 0H9M0 -9V9"></path>
+      <text x="14" y="5">武甲山</text>
+    </g>
+    {
+      places.map((p) => {
+        const [px, py] = toSvg(p.lng, p.lat);
+        return (
+          <g class="town-pt" transform={`translate(${px.toFixed(1)} ${py.toFixed(1)})`}>
+            <circle r="7" />
+          </g>
+        );
+      })
+    }
+  </svg>
+  <figcaption class="t-mono">
+    {caption ?? '横瀬町の町域内の等高線（50 m 間隔）'}<br />
+    {lat(b[1])}–{lat(b[3])} / {lon(b[0])}–{lon(b[2])}
+  </figcaption>
+</figure>
+
+<style>
+  .town {
+    margin: 0;
+    max-width: 760px;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .town-edge {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+  }
+  .town-summit path {
+    stroke: var(--color-gold);
+    stroke-width: 2.5;
+  }
+  .town-summit text {
+    fill: currentColor;
+    font: 700 26px var(--font-sans);
+  }
+  .town-pt circle {
+    fill: var(--color-gold);
+    stroke: var(--color-forest);
+    stroke-width: 3;
+  }
+  figcaption {
+    margin-top: 0.75rem;
+    opacity: 0.8;
+  }
+</style>

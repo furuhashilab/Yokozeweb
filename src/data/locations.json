@@ -1,0 +1,38 @@
+[
+  {
+    "id": "terasaka-tanada",
+    "name": "寺坂棚田",
+    "kind": "activity-site",
+    "activityNote": "ENgaWAインターン第2陣（2026年10月）で稲刈りを手伝った場所。",
+    "latitude": 35.98996,
+    "longitude": 139.10806,
+    "sourceUrl": "https://www.openstreetmap.org/node/2385059767",
+    "coordinateSource": "OpenStreetMap（ノード 2385059767「横瀬町寺坂棚田」, ODbL）。提供写真の撮影位置とも数十m以内で一致することを確認。",
+    "evidenceUrl": "https://medium.com/furuhashilab/横瀬部週報-横瀬インターン第2陣が終了-今回は何してきたん-2479f79f9a8d",
+    "verificationStatus": "verified"
+  },
+  {
+    "id": "ekimae-shokudo",
+    "name": "ENgaWA 駅前食堂",
+    "kind": "activity-site",
+    "activityNote": "観光マップ制作のため、観光客がよく尋ねることを聞き取った場所。",
+    "latitude": 35.98539,
+    "longitude": 139.09794,
+    "sourceUrl": "https://www.openstreetmap.org/way/229970241",
+    "coordinateSource": "OpenStreetMap（ウェイ 229970241 の重心, ODbL）。",
+    "evidenceUrl": "https://medium.com/furuhashilab/横瀬まできて地図作ってた件-youth2-18a4bf8f90ce",
+    "verificationStatus": "verified"
+  },
+  {
+    "id": "yokoze-town-hall",
+    "name": "横瀬町役場",
+    "kind": "activity-site",
+    "activityNote": "インターン初日に、地域おこし協力隊インターン隊員としての委嘱式が行われた場所。",
+    "latitude": 35.98731,
+    "longitude": 139.10007,
+    "sourceUrl": "https://www.openstreetmap.org/way/482425740",
+    "coordinateSource": "OpenStreetMap（ウェイ 482425740 の重心, ODbL）。",
+    "evidenceUrl": "https://medium.com/furuhashilab/横瀬インターン頑張るぞー-02f02f7d34e7",
+    "verificationStatus": "verified"
+  }
+]

@@ -1,0 +1,74 @@
+# GitHub Pages へのビルド・デプロイ。
+# push / PR ではビルドとチェックだけを行う。公開デプロイは公開が承認されるまで手動実行（workflow_dispatch）のみ。
+# 正式公開後に自動デプロイへ切り替える場合は、deploy ジョブの if 条件を変更する。
+name: Build and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc   # package.json の engines / README と同じ Node 22 系
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Type check (astro check + tsc)
+        run: npm run check
+
+      - name: Configure Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Build
+        env:
+          SITE_URL: ${{ steps.pages.outputs.origin }}
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          # 公開前は検索エンジンに登録させない。正式公開時に true にする。
+          PUBLIC_ALLOW_INDEX: 'false'
+        run: npm run build
+
+      - name: Link check
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: npm run linkcheck
+
+      - name: Audit dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          path: dist
+
+  deploy:
+    # 公開前のため、Actions 画面から手動で実行したときだけデプロイする
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

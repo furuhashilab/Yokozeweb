@@ -1,0 +1,386 @@
+---
+import { getPlaces, tagLabel } from '../../lib/places';
+import { TAGS, type TagKey } from '../../lib/content';
+import { terrain } from '../../lib/terrain';
+
+interface Props {
+  mode?: 'preview' | 'full';
+  headingLevel?: 'h2' | 'h3';
+}
+const { mode = 'full' } = Astro.props;
+const places = await getPlaces();
+const years = [...new Set(places.flatMap((p) => p.years))].sort((a, b) => b - a);
+const tags = [...new Set(places.flatMap((p) => p.tags))] as TagKey[];
+const b = terrain.town.bounds;
+const bounds = JSON.stringify([b[0], b[1], b[2], b[3]]);
+const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
+---
+
+<div class:list={['fm', `fm-${mode}`]} data-fieldmap data-mode={mode} data-bounds={bounds} data-base={base}>
+  {
+    mode === 'full' && (
+      <form class="fm-bar" aria-label="地点の絞り込み" onsubmit="return false">
+        <fieldset class="fm-tags">
+          <legend class="fm-legend">取り組みの分類</legend>
+          {Object.entries(TAGS).map(([k, v]) => (
+            <label class:list={['chip', { 'is-empty': !tags.includes(k as TagKey) }]}>
+              <input type="checkbox" name="fm-tag" value={k} />
+              <span>{v.ja}</span>
+            </label>
+          ))}
+        </fieldset>
+        <label class="fm-year">
+          <span class="fm-legend">年度</span>
+          <select name="fm-year">
+            <option value="">すべて</option>
+            {years.map((y) => <option value={y}>{y}年度</option>)}
+          </select>
+        </label>
+        <p class="fm-count t-mono" data-fm-count aria-live="polite">{places.length} 地点を表示中</p>
+        <button type="button" class="fm-reset" data-fm-reset>横瀬町全体を表示</button>
+      </form>
+    )
+  }
+
+  <div class="fm-body">
+    <div class="fm-canvas" data-fm-canvas role="region" aria-label="横瀬町の地形と活動地点を示す地図。地点は右の一覧からも選べます。">
+      <p class="fm-loading t-mono">地図を準備しています</p>
+    </div>
+
+    <div class="fm-side">
+      <div class="fm-detail" data-fm-detail aria-live="polite">
+        <p class="fm-hint">地点を選ぶと、そこで行った活動が表示されます。</p>
+      </div>
+      <ol class="fm-list" aria-label="活動地点の一覧">
+        {
+          places.map((p) => (
+            <li data-place={p.id}>
+              <button type="button" data-fm-select={p.id} aria-pressed="false">
+                <span class="fm-name">{p.name}</span>
+                <span class="fm-ini">{p.activity.initiative ?? p.activity.title}</span>
+              </button>
+            </li>
+          ))
+        }
+      </ol>
+      {
+        places.map((p) => (
+          <template data-detail={p.id}>
+            <h3 class="fd-name">{p.name}</h3>
+            <p class="fd-act">
+              {p.activity.title}
+              {p.activity.initiative && <> / {p.activity.initiative}</>}
+            </p>
+            <p class="fd-note">{p.note}</p>
+            <p class="fd-meta t-mono">
+              {p.lat.toFixed(5)}°N {p.lng.toFixed(5)}°E
+              <br />
+              {p.tags.map(tagLabel).join('、')}
+            </p>
+            <a class="go" href={p.activity.href}>活動の詳細を見る</a>
+            <p class="fd-src">
+              座標の出典：<a class="text-link" href={p.sourceUrl} target="_blank" rel="noopener">OpenStreetMap</a>
+              {p.evidenceUrl && (
+                <>
+                  ／活動の記録：<a class="text-link" href={p.evidenceUrl} target="_blank" rel="noopener">Medium</a>
+                </>
+              )}
+            </p>
+          </template>
+        ))
+      }
+    </div>
+  </div>
+  <script type="application/json" data-fm-places set:html={JSON.stringify(places)} />
+</div>
+
+<style>
+  .fm {
+    --fm-h: min(78vh, 760px);
+    color: var(--color-paper);
+  }
+  .fm-preview {
+    --fm-h: min(70vh, 620px);
+  }
+  .fm-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 1rem 2rem;
+    padding-block: 1rem 1.25rem;
+    border-top: 1px solid var(--rule-dark);
+  }
+  .fm-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .fm-legend {
+    display: block;
+    width: 100%;
+    margin-bottom: 0.4rem;
+    font-size: 0.75rem;
+    color: var(--color-sage-light);
+  }
+  .chip {
+    position: relative;
+    display: inline-flex;
+  }
+  .chip input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    cursor: pointer;
+  }
+  .chip span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 1rem;
+    border: 1px solid var(--rule-dark);
+    font-size: 0.875rem;
+    transition:
+      background 0.2s,
+      color 0.2s,
+      border-color 0.2s;
+  }
+  .chip input:checked + span {
+    background: var(--color-gold);
+    border-color: var(--color-gold);
+    color: var(--color-forest);
+  }
+  .chip input:focus-visible + span {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+  .chip.is-empty span {
+    opacity: 0.55;
+  }
+  .fm-year select {
+    min-height: 44px;
+    padding: 0 2.25rem 0 0.9rem;
+    border: 1px solid var(--rule-dark);
+    background: var(--color-forest);
+    color: var(--color-paper);
+    font: inherit;
+    font-size: 0.875rem;
+  }
+  .fm-count {
+    margin: 0 0 0.75rem;
+    color: var(--color-sage-light);
+  }
+  .fm-reset {
+    margin-left: auto;
+    min-height: 44px;
+    padding: 0 1.1rem;
+    border: 1px solid var(--color-paper);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+  .fm-reset:hover {
+    background: var(--color-paper);
+    color: var(--color-forest);
+  }
+
+  .fm-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+    border-top: 1px solid var(--rule-dark);
+    border-bottom: 1px solid var(--rule-dark);
+  }
+  .fm-canvas {
+    position: relative;
+    height: var(--fm-h);
+    background:
+      var(--color-forest);
+    overflow: hidden;
+  }
+  .fm-canvas::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--color-sage);
+    opacity: 0.25;
+    mask: var(--contours) 40% 60% / 140% auto no-repeat;
+    -webkit-mask: var(--contours) 40% 60% / 140% auto no-repeat;
+  }
+  .fm-canvas.is-ready::before {
+    display: none;
+  }
+  .fm-loading {
+    position: absolute;
+    left: 1rem;
+    bottom: 1rem;
+    margin: 0;
+    color: var(--color-sage-light);
+  }
+  .fm-canvas.is-ready .fm-loading {
+    display: none;
+  }
+  .fm-canvas :global(.fm-fail) {
+    position: absolute;
+    inset: auto 1rem 1rem;
+    margin: 0;
+  }
+  .fm-side {
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid var(--rule-dark);
+    max-height: var(--fm-h);
+    overflow: auto;
+  }
+  .fm-detail {
+    padding: 1.25rem;
+    min-height: 13rem;
+    border-bottom: 1px solid var(--rule-dark);
+  }
+  .fm-hint {
+    margin: 0;
+    color: var(--color-sage-light);
+    font-size: 0.9rem;
+  }
+  .fm-detail :global(.fd-name) {
+    margin: 0 0 0.25rem;
+    font-size: 1.4rem;
+  }
+  .fm-detail :global(.fd-act) {
+    margin: 0 0 0.75rem;
+    color: var(--color-gold);
+    font-size: 0.875rem;
+  }
+  .fm-detail :global(.fd-note) {
+    margin: 0 0 0.75rem;
+    font-size: 0.9rem;
+    line-height: 1.8;
+  }
+  .fm-detail :global(.fd-meta) {
+    margin: 0 0 0.25rem;
+    color: var(--color-sage-light);
+  }
+  .fm-detail :global(.fd-src) {
+    margin: 0.5rem 0 0;
+    font-size: 0.75rem;
+    color: var(--color-sage-light);
+  }
+  .fm-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .fm-list li + li {
+    border-top: 1px solid var(--rule-dark);
+  }
+  .fm-list button {
+    width: 100%;
+    display: grid;
+    gap: 0.1rem;
+    padding: 0.9rem 1.25rem;
+    min-height: 44px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .fm-list button:hover {
+    background: rgb(129 152 140 / 0.12);
+  }
+  .fm-list button[aria-pressed='true'] {
+    background: rgb(188 171 83 / 0.16);
+    box-shadow: inset 3px 0 0 var(--color-gold);
+  }
+  .fm-name {
+    font-weight: 700;
+  }
+  .fm-ini {
+    font-size: 0.8rem;
+    color: var(--color-sage-light);
+  }
+
+  /* markers（MapLibre が DOM に挿入する） */
+  .fm :global(.fm-pin) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-paper);
+    font: 600 0.8rem/1 var(--font-sans);
+    cursor: pointer;
+    text-shadow: 0 0 4px #111b18, 0 0 2px #111b18;
+  }
+  .fm :global(.fm-pin i) {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--color-gold);
+    box-shadow: 0 0 0 3px rgb(17 27 24 / 0.9), 0 0 0 4px var(--color-gold);
+    transition: transform 0.25s var(--ease-terrain);
+  }
+  .fm :global(.fm-pin.is-active i),
+  .fm :global(.fm-pin:hover i) {
+    transform: scale(1.35);
+  }
+  .fm-canvas:global(.is-far) :global(.fm-pin:not(.is-active):not(:hover):not(:focus-visible) span) {
+    opacity: 0;
+  }
+  .fm :global(.fm-pin span) {
+    transition: opacity 0.25s;
+  }
+  .fm :global(.fm-pin.is-active span) {
+    color: var(--color-gold);
+  }
+  .fm :global(.maplibregl-ctrl-attrib) {
+    font-size: 11px;
+  }
+  .fm :global(.maplibregl-ctrl-group) {
+    border-radius: 0;
+  }
+  .fm :global(.maplibregl-ctrl-scale) {
+    background: rgb(17 27 24 / 0.7);
+    color: var(--color-paper);
+    border-color: var(--color-paper);
+    font-family: var(--font-mono);
+  }
+
+  @media (max-width: 860px) {
+    .fm-body {
+      grid-template-columns: 1fr;
+    }
+    .fm-canvas {
+      height: min(62vh, 520px);
+    }
+    .fm-side {
+      border-left: 0;
+      border-top: 1px solid var(--rule-dark);
+      max-height: none;
+    }
+    .fm-reset {
+      margin-left: 0;
+    }
+    .fm-detail {
+      min-height: 0;
+    }
+  }
+</style>
+
+<script>
+  import { onPage } from '../../scripts/lifecycle';
+  onPage(async () => {
+    const roots = [...document.querySelectorAll<HTMLElement>('[data-fieldmap]')];
+    if (!roots.length) return;
+    const { setupFieldMap } = await import('../../scripts/fieldmap');
+    const destroyers = roots.map((r) => setupFieldMap(r));
+    return () => destroyers.forEach((d) => d());
+  });
+</script>

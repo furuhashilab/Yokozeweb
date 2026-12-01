@@ -1,0 +1,265 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/common/PageHeader.astro';
+import Picture from '../../components/common/Picture.astro';
+import { url } from '../../lib/url';
+import { getActivities, getImage, TAGS, ACTIVITY_TYPES, type TagKey } from '../../lib/content';
+
+const activities = await getActivities();
+const items = await Promise.all(
+  activities.map(async (a) => ({ a, cover: a.data.cover ? await getImage(a.data.cover.id) : undefined })),
+);
+const years = [...new Set(activities.flatMap((a) => a.data.fiscalYears))].sort((x, y) => y - x);
+---
+
+<BaseLayout title="活動" description="横瀬部の活動を、プロジェクト単位で紹介します。2026年度は横瀬町の地域おこし協力隊インターン（ENgaWAインターン）に参加しました。">
+  <PageHeader
+    en="Activities"
+    ja="活動"
+    crop={[70, 30]}
+    zoom={170}
+    lead="横瀬部として確認できた活動を、プロジェクト単位で載せています。農業・地域共創・制作・フィールドワークは、各プロジェクトの中の取り組みにつけた分類です。"
+  />
+
+  <section class="acts surface-dark" data-surface="dark" aria-label="活動の一覧">
+    <form class="filters wrap" aria-label="活動の絞り込み" onsubmit="return false" data-act-filter>
+      <fieldset>
+        <legend>取り組みの分類</legend>
+        {
+          Object.entries(TAGS).map(([k, v]) => (
+            <label class="chip">
+              <input type="checkbox" name="tag" value={k} />
+              <span>{v.ja}</span>
+            </label>
+          ))
+        }
+      </fieldset>
+      <label class="year">
+        <span>年度</span>
+        <select name="year">
+          <option value="">すべて</option>
+          {years.map((y) => <option value={y}>{y}年度</option>)}
+        </select>
+      </label>
+      <p class="count t-mono" aria-live="polite" data-act-count>{activities.length} 件</p>
+    </form>
+
+    <ol class="list wrap">
+      {
+        items.map(({ a, cover }) => {
+          const tags = [...new Set([...a.data.tags, ...a.data.initiatives.flatMap((i) => i.tags)])] as TagKey[];
+          return (
+            <li class="row" data-tags={tags.join(' ')} data-years={a.data.fiscalYears.join(' ')}>
+              <a href={url(`/activities/${a.id}/`)} class="row-link">
+                <span class="row-years t-mono">{a.data.fiscalYears.map((y) => `${y}年度`).join(' ')}</span>
+                <span class="row-title">
+                  <span class="row-en t-display">{a.data.titleEn ?? a.data.title}</span>
+                  <span class="row-ja">{a.data.title}</span>
+                </span>
+                <span class="row-meta">
+                  <span>{ACTIVITY_TYPES[a.data.activityType]}</span>
+                  <span class="t-mono">{tags.map((t) => TAGS[t].en).join(' / ')}</span>
+                </span>
+                {cover && (
+                  <span class="row-peek" aria-hidden="true">
+                    <Picture image={cover} sizes="22vw" alt="" />
+                  </span>
+                )}
+              </a>
+              <p class="row-sum">{a.data.summary}</p>
+            </li>
+          );
+        })
+      }
+    </ol>
+    <p class="empty wrap" hidden data-act-empty>条件に合う活動はありません。分類や年度の選択を外してください。</p>
+    <p class="more wrap">確認中の活動は掲載していません。内容と活動主体を確認でき次第、ここに追加します。</p>
+  </section>
+</BaseLayout>
+
+<style>
+  .acts {
+    padding-block: clamp(2rem, 5vw, 4rem) clamp(5rem, 10vw, 8rem);
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 1rem 2rem;
+    margin-bottom: clamp(2rem, 5vw, 4rem);
+  }
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+  legend,
+  .year > span {
+    display: block;
+    width: 100%;
+    margin-bottom: 0.4rem;
+    font-size: 0.75rem;
+    color: var(--color-sage-light);
+  }
+  .chip {
+    position: relative;
+  }
+  .chip input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .chip span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 1rem;
+    border: 1px solid var(--rule-dark);
+    font-size: 0.875rem;
+  }
+  .chip input:checked + span {
+    background: var(--color-gold);
+    border-color: var(--color-gold);
+    color: var(--color-forest);
+  }
+  .chip input:focus-visible + span {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+  select {
+    min-height: 44px;
+    padding: 0 2rem 0 0.9rem;
+    border: 1px solid var(--rule-dark);
+    background: var(--color-forest);
+    color: var(--color-paper);
+    font: inherit;
+    font-size: 0.875rem;
+  }
+  .count {
+    margin: 0 0 0.8rem;
+    color: var(--color-sage-light);
+  }
+  .list {
+    list-style: none;
+    margin: 0;
+  }
+  .row {
+    border-top: 1px solid var(--rule-dark);
+  }
+  .row:last-child {
+    border-bottom: 1px solid var(--rule-dark);
+  }
+  .row-link {
+    position: relative;
+    display: grid;
+    grid-template-columns: 8rem 1fr 16rem;
+    gap: 1rem;
+    align-items: baseline;
+    padding-block: clamp(1.5rem, 3vw, 2.5rem) 0.5rem;
+    text-decoration: none;
+  }
+  .row-title {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .row-en {
+    font-size: clamp(2.6rem, 8vw, 7.5rem);
+    transition:
+      color 0.35s,
+      transform 0.6s var(--ease-terrain);
+  }
+  .row-ja {
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+  .row-meta {
+    display: grid;
+    gap: 0.3rem;
+    font-size: 0.85rem;
+    color: var(--color-sage-light);
+    justify-items: end;
+    text-align: right;
+  }
+  .row-peek {
+    position: absolute;
+    right: 18rem;
+    top: 50%;
+    width: 22vw;
+    aspect-ratio: 4 / 3;
+    translate: 0 -50%;
+    clip-path: inset(50% 0 50% 0);
+    transition: clip-path 0.6s var(--ease-terrain);
+    pointer-events: none;
+  }
+  .row-peek :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .row-link:hover .row-en,
+  .row-link:focus-visible .row-en {
+    color: var(--color-gold);
+    transform: translateX(0.15em);
+  }
+  .row-link:hover .row-peek,
+  .row-link:focus-visible .row-peek {
+    clip-path: inset(0 0 0 0);
+  }
+  .row-sum {
+    margin: 0 0 clamp(1.5rem, 3vw, 2.5rem) 9rem;
+    max-width: 38em;
+    color: var(--color-sage-light);
+  }
+  .empty,
+  .more {
+    margin-top: 2rem;
+    font-size: 0.875rem;
+    color: var(--color-sage-light);
+  }
+  @media (max-width: 860px) {
+    .row-link {
+      grid-template-columns: 1fr;
+    }
+    .row-meta {
+      justify-items: start;
+      text-align: left;
+    }
+    .row-peek {
+      display: none;
+    }
+    .row-sum {
+      margin-left: 0;
+    }
+  }
+</style>
+
+<script>
+  import { onPage } from '../../scripts/lifecycle';
+  onPage(() => {
+    const form = document.querySelector<HTMLFormElement>('[data-act-filter]');
+    if (!form) return;
+    const rows = [...document.querySelectorAll<HTMLElement>('.row')];
+    const count = document.querySelector<HTMLElement>('[data-act-count]')!;
+    const empty = document.querySelector<HTMLElement>('[data-act-empty]')!;
+    const apply = () => {
+      const tags = [...form.querySelectorAll<HTMLInputElement>('input[name="tag"]:checked')].map((i) => i.value);
+      const year = form.querySelector<HTMLSelectElement>('select[name="year"]')!.value;
+      let n = 0;
+      rows.forEach((r) => {
+        const rt = (r.dataset.tags ?? '').split(' ');
+        const ry = (r.dataset.years ?? '').split(' ');
+        const ok = (!tags.length || tags.some((t) => rt.includes(t))) && (!year || ry.includes(year));
+        r.hidden = !ok;
+        if (ok) n++;
+      });
+      count.textContent = `${n} 件`;
+      empty.hidden = n > 0;
+    };
+    form.addEventListener('change', apply);
+    return () => form.removeEventListener('change', apply);
+  });
+</script>

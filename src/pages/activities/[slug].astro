@@ -1,0 +1,550 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Picture from '../../components/common/Picture.astro';
+import TownFigure from '../../components/common/TownFigure.astro';
+import StoryList from '../../components/stories/StoryList.astro';
+import { url } from '../../lib/url';
+import { getActivities, getStories, getLocations, resolveImages, TAGS, ACTIVITY_TYPES, type TagKey } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const activities = await getActivities();
+  return activities.map((a) => ({ params: { slug: a.id }, props: { activity: a } }));
+}
+
+const { activity: a } = Astro.props;
+const { Content } = await render(a);
+const d = a.data;
+const gallery = await resolveImages(d.images);
+const stories = (await getStories()).filter((s) => s.data.relatedActivities.some((r) => r.id === a.id));
+const verifiedLocations = await getLocations();
+const locName = (id: string) => verifiedLocations.find((l) => l.id === id)?.data.name;
+const locIds = d.locations.map((l) => l.id).filter((id) => locName(id));
+const tags = [...new Set([...d.tags, ...d.initiatives.flatMap((i) => i.tags)])] as TagKey[];
+---
+
+<BaseLayout title={d.title} description={d.summary}>
+  <article>
+    <header class="ah surface-dark" data-surface="dark">
+      <div class="ah-contours" aria-hidden="true"></div>
+      <div class="ah-grid wrap">
+        <p class="ah-crumb t-mono"><a href={url('/activities/')}>活動</a> / {d.title}</p>
+        <p class="ah-en t-display" aria-hidden="true" data-reveal="lines">
+          {(d.titleEn ?? d.title).split(' ').map((w) => <span class="line"><span>{w}</span></span>)}
+        </p>
+        <h1 class="ah-ja">{d.title}</h1>
+        <dl class="ah-meta t-mono">
+          <div><dt>年度</dt><dd>{d.fiscalYears.map((y) => `${y}年度`).join('、')}</dd></div>
+          {d.period && <div><dt>実施時期</dt><dd>{d.period}</dd></div>}
+          <div><dt>実施</dt><dd>{d.organization}</dd></div>
+          <div><dt>活動の種類</dt><dd>{ACTIVITY_TYPES[d.activityType]}</dd></div>
+          <div><dt>分類</dt><dd>{tags.map((t) => TAGS[t].ja).join('、')}</dd></div>
+        </dl>
+        <p class="ah-sum t-lead">{d.summary}</p>
+      </div>
+    </header>
+
+    <section class="body surface-paper" data-surface="paper" aria-labelledby="overview">
+      <div class="grid wrap">
+        <h2 id="overview" class="sh">活動概要</h2>
+        <div class="prose"><Content /></div>
+        {
+          gallery[0] && (
+            <figure class="lead-photo">
+              <div class="mask" data-reveal="mask">
+                <Picture image={gallery[0]} sizes="(max-width: 860px) 100vw, 40vw" />
+              </div>
+              <figcaption class="t-mono">{gallery[0].data.caption}　2026.10 横瀬町</figcaption>
+            </figure>
+          )
+        }
+      </div>
+    </section>
+
+    {
+      d.initiatives.length > 0 && (
+        <section class="inis surface-paper" data-surface="paper" aria-labelledby="initiatives">
+          <div class="wrap">
+            <h2 id="initiatives" class="sh sh-wide">取り組み</h2>
+            <ol class="ini-list">
+              {d.initiatives.map((ini) => (
+                <li id={ini.id} class="ini">
+                  <h3 class="ini-title">{ini.title}</h3>
+                  <p class="ini-tags t-mono">{ini.tags.map((t) => TAGS[t as TagKey].ja).join(' / ')}</p>
+                  <div class="ini-body">
+                    <p>{ini.body}</p>
+                    {ini.locations.filter((l) => locName(l.id)).length > 0 && (
+                      <p class="ini-loc">
+                        活動地点：
+                        {ini.locations
+                          .filter((l) => locName(l.id))
+                          .map((l, i) => (
+                            <>
+                              {i > 0 && '、'}
+                              <a class="text-link" href={url(`/map/?place=${l.id}`)}>
+                                {locName(l.id)}
+                              </a>
+                            </>
+                          ))}
+                      </p>
+                    )}
+                    {ini.sources.length > 0 && (
+                      <p class="ini-src">
+                        出典：
+                        {ini.sources.map((s, i) => (
+                          <>
+                            {i > 0 && '、'}
+                            <a class="text-link" href={s.url} target="_blank" rel="noopener">
+                              {s.label}
+                            </a>
+                          </>
+                        ))}
+                      </p>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      )
+    }
+
+    {
+      (d.records.length > 0 || d.outputs.length > 0) && (
+        <section class="facts surface-dark" data-surface="dark" aria-label="活動記録と成果物">
+          <div class="grid wrap">
+            {d.records.length > 0 && (
+              <div class="rec">
+                <h2 class="sh">活動記録</h2>
+                <ol>
+                  {d.records.map((r) => (
+                    <li>
+                      <p class="t-mono">{r.fiscalYear}年度　{r.period}</p>
+                      <p class="rec-label">{r.label}</p>
+                      <p>{r.summary}</p>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
+            {d.outputs.length > 0 && (
+              <div class="out">
+                <h2 class="sh">成果物</h2>
+                <ul>
+                  {d.outputs.map((o) => (
+                    <li>
+                      <p class="out-title">{o.url ? <a href={o.url}>{o.title}</a> : o.title}</p>
+                      <p class="t-mono">{o.kind}</p>
+                      <p>{o.description}</p>
+                      {o.sources.map((s) => (
+                        <p class="out-src">
+                          出典：
+                          <a class="text-link" href={s.url} target="_blank" rel="noopener">
+                            {s.label}
+                          </a>
+                        </p>
+                      ))}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </section>
+      )
+    }
+
+    {
+      gallery.length > 1 && (
+        <section class="gal surface-dark" data-surface="dark" aria-labelledby="gallery">
+          <div class="wrap">
+            <h2 id="gallery" class="sh sh-wide">写真</h2>
+            <p class="gal-note">インターンの期間中に、横瀬町内で撮影した風景です（提供写真）。</p>
+            <div class="gal-grid">
+              {gallery.slice(1).map((g, i) => (
+                <figure class={`g g${i + 1}`}>
+                  <div class="mask" data-reveal="mask">
+                    <Picture image={g} sizes="(max-width: 860px) 50vw, 30vw" />
+                  </div>
+                  <figcaption class="t-mono">{g.data.caption}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        </section>
+      )
+    }
+
+    {
+      locIds.length > 0 && (
+        <section class="locs surface-dark" data-surface="dark" aria-labelledby="locations">
+          <div class="grid wrap">
+            <div class="locs-text">
+              <h2 id="locations" class="sh">活動地点</h2>
+              <ul>
+                {locIds.map((id) => (
+                  <li>
+                    <a class="text-link" href={url(`/map/?place=${id}`)}>
+                      {locName(id)}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <a class="go" href={url('/map/')}>フィールドマップで見る</a>
+            </div>
+            <div class="locs-fig">
+              <TownFigure only={locIds} caption={`${d.title}の活動地点`} />
+            </div>
+          </div>
+        </section>
+      )
+    }
+
+    {
+      stories.length > 0 && (
+        <section class="rel surface-paper" data-surface="paper" aria-labelledby="related">
+          <div class="wrap">
+            <h2 id="related" class="sh sh-wide">関連する記事</h2>
+            <StoryList stories={stories} />
+          </div>
+        </section>
+      )
+    }
+
+    <section class="srcs surface-paper" data-surface="paper" aria-labelledby="sources">
+      <div class="grid wrap">
+        <h2 id="sources" class="sh">出典</h2>
+        <ul class="src-list">
+          {
+            d.sources.map((s) => (
+              <li>
+                <a class="text-link" href={s.url} target="_blank" rel="noopener">
+                  {s.label}
+                </a>
+                <span class="t-mono"> 古橋研究室 Medium</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+  </article>
+</BaseLayout>
+
+<style>
+  .ah {
+    position: relative;
+    overflow: hidden;
+    padding-top: calc(var(--header-h) + clamp(2rem, 6vw, 5rem));
+    padding-bottom: clamp(3rem, 6vw, 5rem);
+  }
+  .ah-contours {
+    position: absolute;
+    inset: 0;
+    background: var(--color-sage);
+    opacity: 0.3;
+    mask: var(--contours) 34% 64% / 260% auto no-repeat;
+    -webkit-mask: var(--contours) 34% 64% / 260% auto no-repeat;
+  }
+  .ah-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    column-gap: 1rem;
+    row-gap: 1.5rem;
+  }
+  .ah-crumb {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--color-sage-light);
+  }
+  .ah-crumb a {
+    text-decoration: underline;
+  }
+  .ah-en {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: clamp(3.2rem, 12.5vw, 12.5rem);
+  }
+  .ah-en .line {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.04em;
+  }
+  .ah-en .line > span {
+    display: inline-block;
+  }
+  .ah-en .line:nth-child(2) {
+    text-align: right;
+  }
+  .ah-ja {
+    grid-column: 1 / span 4;
+    margin: 0;
+    font-size: clamp(1.5rem, 2.4vw, 2.2rem);
+  }
+  .ah-meta {
+    grid-column: 1 / span 5;
+    grid-row: 4;
+    margin: 0;
+  }
+  .ah-meta div {
+    display: grid;
+    grid-template-columns: 6rem 1fr;
+    gap: 0.5rem;
+    padding-block: 0.45rem;
+    border-top: 1px solid var(--rule-dark);
+  }
+  .ah-meta dt {
+    color: var(--color-sage-light);
+  }
+  .ah-meta dd {
+    margin: 0;
+  }
+  .ah-sum {
+    grid-column: 7 / -1;
+    grid-row: 3 / span 2;
+    margin: 0;
+    align-self: start;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    column-gap: 1rem;
+    row-gap: 2rem;
+  }
+  .sh {
+    grid-column: 1 / span 3;
+    margin: 0;
+    padding-top: 0.9rem;
+    border-top: 1px solid currentColor;
+    font-size: 1.05rem;
+    align-self: start;
+  }
+  .sh-wide {
+    margin-bottom: 2rem;
+  }
+  .body {
+    padding-block: clamp(4rem, 8vw, 7rem);
+  }
+  .prose {
+    grid-column: 4 / span 5;
+  }
+  .prose :global(p) {
+    margin: 0 0 1.25rem;
+  }
+  .lead-photo {
+    grid-column: 9 / -1;
+    margin: 0;
+  }
+  .mask {
+    overflow: hidden;
+  }
+  .mask :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .lead-photo .mask {
+    aspect-ratio: 4 / 3;
+  }
+  figcaption {
+    margin-top: 0.5rem;
+  }
+  .surface-paper figcaption {
+    color: var(--color-ink-soft);
+  }
+  .surface-dark figcaption {
+    color: var(--color-sage-light);
+  }
+  .inis {
+    padding-bottom: clamp(4rem, 8vw, 7rem);
+  }
+  .ini-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .ini {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    column-gap: 1rem;
+    padding-block: 2rem;
+    border-top: 1px solid var(--rule-paper);
+    scroll-margin-top: calc(var(--header-h) + 1rem);
+  }
+  .ini:target {
+    box-shadow: inset 4px 0 0 var(--color-gold);
+  }
+  .ini-title {
+    grid-column: 1 / span 5;
+    margin: 0;
+    font-size: clamp(1.6rem, 3.4vw, 3rem);
+  }
+  .ini-tags {
+    grid-column: 1 / span 5;
+    grid-row: 2;
+    margin: 0.5rem 0 0;
+    color: var(--color-ink-soft);
+  }
+  .ini-body {
+    grid-column: 6 / span 6;
+    grid-row: 1 / span 2;
+  }
+  .ini-body p {
+    margin: 0 0 0.75rem;
+  }
+  .ini-loc,
+  .ini-src {
+    font-size: 0.85rem;
+    color: var(--color-ink-soft);
+  }
+  .facts {
+    padding-block: clamp(4rem, 8vw, 7rem);
+  }
+  .rec {
+    grid-column: 1 / span 5;
+  }
+  .out {
+    grid-column: 7 / -1;
+  }
+  .rec .sh,
+  .out .sh {
+    margin-bottom: 1.5rem;
+  }
+  .rec ol,
+  .out ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .rec li p,
+  .out li p {
+    margin: 0 0 0.4rem;
+  }
+  .rec-label,
+  .out-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+  .out-src {
+    font-size: 0.8rem;
+    color: var(--color-sage-light);
+  }
+  .gal {
+    padding-bottom: clamp(4rem, 8vw, 7rem);
+  }
+  .gal-note {
+    margin: -1rem 0 2rem;
+    color: var(--color-sage-light);
+    font-size: 0.875rem;
+  }
+  .gal-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    column-gap: 1rem;
+    row-gap: 3rem;
+  }
+  .g {
+    margin: 0;
+  }
+  .g .mask {
+    aspect-ratio: 3 / 4;
+  }
+  .g1 {
+    grid-column: 1 / span 4;
+  }
+  .g2 {
+    grid-column: 6 / span 3;
+    margin-top: 8rem;
+  }
+  .g3 {
+    grid-column: 10 / span 3;
+    margin-top: 2rem;
+  }
+  .g4 {
+    grid-column: 3 / span 4;
+  }
+  .g5 {
+    grid-column: 8 / span 4;
+    margin-top: 5rem;
+  }
+  .locs {
+    padding-block: clamp(4rem, 8vw, 7rem);
+    border-top: 1px solid var(--rule-dark);
+  }
+  .locs-text {
+    grid-column: 1 / span 4;
+  }
+  .locs-text .sh {
+    margin-bottom: 1.5rem;
+  }
+  .locs-text ul {
+    list-style: none;
+    margin: 0 0 1.5rem;
+    padding: 0;
+  }
+  .locs-text li {
+    padding-block: 0.5rem;
+    border-top: 1px solid var(--rule-dark);
+  }
+  .locs-fig {
+    grid-column: 6 / -1;
+  }
+  .rel {
+    padding-block: clamp(4rem, 8vw, 7rem) 0;
+  }
+  .srcs {
+    padding-block: clamp(3rem, 6vw, 5rem);
+  }
+  .src-list {
+    grid-column: 4 / -1;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .src-list li {
+    padding-block: 0.6rem;
+    border-top: 1px solid var(--rule-paper);
+  }
+  .src-list .t-mono {
+    color: var(--color-ink-soft);
+  }
+  @media (max-width: 960px) {
+    .ah-ja,
+    .ah-meta,
+    .ah-sum {
+      grid-column: 1 / -1;
+      grid-row: auto;
+    }
+    .sh {
+      grid-column: 1 / -1;
+    }
+    .prose,
+    .lead-photo,
+    .rec,
+    .out,
+    .locs-text,
+    .locs-fig,
+    .src-list {
+      grid-column: 1 / -1;
+    }
+    .ini-title,
+    .ini-tags,
+    .ini-body {
+      grid-column: 1 / -1;
+      grid-row: auto;
+    }
+    .ini-body {
+      margin-top: 1rem;
+    }
+    .g1,
+    .g2,
+    .g3,
+    .g4,
+    .g5 {
+      grid-column: span 6;
+      margin-top: 0;
+    }
+  }
+</style>

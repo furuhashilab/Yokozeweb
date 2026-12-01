@@ -1,0 +1,372 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/common/PageHeader.astro';
+import TownFigure from '../components/common/TownFigure.astro';
+import Picture from '../components/common/Picture.astro';
+import { url } from '../lib/url';
+import { getImage, TAGS } from '../lib/content';
+import { terrain, lat, lon } from '../lib/terrain';
+
+const M = 'https://medium.com/furuhashilab';
+const t = terrain.town;
+const photoA = await getImage('buko-stubble');
+const photoB = await getImage('goka-do');
+
+const tagNotes: Record<keyof typeof TAGS, string> = {
+  agriculture: '棚田や畑での農作業、自然環境にかかわる取り組み。',
+  community: '町の人との交流、地域のイベント、自分たちの企画。',
+  creative: '地図やデザインなど、横瀬にかかわる制作物。',
+  fieldwork: '現地での活動や滞在を通した学び。',
+};
+
+const labHistory = [
+  { date: '2022.01', title: 'ゼミ論最終発表：横瀬町で放射線量の測定', url: `${M}/ゼミ論最終発表-横瀬町で放射線量の測定-d0bb8619cb11`, note: 'ゼミ論文' },
+  { date: '2022.06', title: '6/18,19横瀬町災害時初動訓練（ドローン訓練会）', url: `${M}/6-18-19横瀬町災害時初動訓練-ドローン訓練会-764c8b9f2b8e`, note: 'ドローン部' },
+  { date: '2024.06', title: '横瀬町でドローンの防災飛行訓練に参加！', url: `${M}/横瀬町でドローンの防災飛行訓練に参加-ドローン部週報-6-25-dcf610d11b33`, note: 'ドローン部' },
+  { date: '2025.06', title: '【6/17ドローン部１週報】横瀬町防災訓練に参加！', url: `${M}/6-17ドローン部１週報-横瀬町防災訓練に参加-040cd0eeda39`, note: 'ドローン部' },
+];
+---
+
+<BaseLayout title="横瀬部について" description="横瀬部は、青山学院大学 古橋研究室の学生が埼玉県横瀬町をフィールドに活動するプロジェクトです。2026年度に本格的に活動を再始動しました。">
+  <PageHeader en="About" ja="横瀬部について" crop={[22, 78]} zoom={200} />
+
+  <section class="ab surface-paper" data-surface="paper" aria-labelledby="what">
+    <div class="ab-grid wrap">
+      <h2 id="what" class="ab-h">横瀬部とは</h2>
+      <div class="ab-col">
+        <p class="t-lead">
+          横瀬部は、青山学院大学 古橋研究室の学生が、埼玉県横瀬町をフィールドに活動するプロジェクトです。2026年度に本格的に活動を再始動し、地域に足を運び、地域の人々と関わりながら、学生ならではの視点や技術を生かした活動に取り組んでいます。
+        </p>
+      </div>
+      {
+        photoA && (
+          <figure class="ab-photo">
+            <div data-reveal="mask" class="mask">
+              <Picture image={photoA} sizes="(max-width: 860px) 60vw, 26vw" />
+            </div>
+            <figcaption class="t-mono">{photoA.data.caption}　2026.10</figcaption>
+          </figure>
+        )
+      }
+    </div>
+  </section>
+
+  <section class="ab surface-paper ab-tight" data-surface="paper" aria-labelledby="restart">
+    <div class="ab-grid wrap">
+      <h2 id="restart" class="ab-h">2026年度の再始動</h2>
+      <div class="ab-col">
+        <p>
+          2026年4月20日の週報で、横瀬部が部として正式に動き出したことを伝えています。それ以前から研究室の学生は横瀬に通っていましたが、横瀬部が最初にできた年は確認できていないため、このサイトでは記載していません。
+        </p>
+        <p>
+          <a class="text-link" href={`${M}/横瀬部始動-横瀬部-週報-8a1d094feb02`} target="_blank" rel="noopener">横瀬部始動！【横瀬部 週報】（Medium）</a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="area surface-dark" data-surface="dark" aria-labelledby="area">
+    <div class="area-grid wrap">
+      <div class="area-text">
+        <h2 id="area" class="ab-h">活動する地域</h2>
+        <p>
+          埼玉県秩父郡横瀬町。町の南西には武甲山がそびえ、北西に広がる秩父盆地へ向かって谷が開けています。右の図は、町域の内側だけを等高線で描いたものです。
+        </p>
+        <dl class="area-dl t-mono">
+          <div><dt>町域の面積</dt><dd>約 {t.areaKm2} km²</dd></div>
+          <div><dt>町域内の標高</dt><dd>{t.minElev} m から {t.maxElev} m</dd></div>
+          <div><dt>最高点の位置</dt><dd>{lat(t.maxAt[1])} {lon(t.maxAt[0])}（武甲山付近）</dd></div>
+          <div><dt>重心</dt><dd>{lat(t.centroid[1])} {lon(t.centroid[0])}</dd></div>
+        </dl>
+        <p class="area-note">
+          数値は国土地理院 DEM10B（10 m メッシュ）と国土数値情報 N03 から算出した値です。公表されている町の面積や山頂の標高とは一致しない場合があります。
+        </p>
+      </div>
+      <div class="area-fig">
+        <TownFigure caption="横瀬町の町域内の等高線（50 m 間隔）と活動地点" />
+      </div>
+    </div>
+  </section>
+
+  <section class="ab surface-paper" data-surface="paper" aria-labelledby="relation">
+    <div class="ab-grid wrap">
+      <h2 id="relation" class="ab-h">学生と地域との関係</h2>
+      <div class="ab-col">
+        <p>
+          2026年度は、横瀬町の地域おこし協力隊インターンに横瀬部の学生が参加しました。受け入れ先は町の地域商社である株式会社ENgaWAで、学生は町役場で「地域おこし協力隊インターン隊員」として委嘱を受け、農作業やイベントの手伝い、観光マップの制作に取り組みました。
+        </p>
+        <a class="go" href={url('/activities/engawa-internship/')}>ENgaWAインターンについて</a>
+      </div>
+      {
+        photoB && (
+          <figure class="ab-photo is-low">
+            <div data-reveal="mask" class="mask">
+              <Picture image={photoB} sizes="(max-width: 860px) 50vw, 20vw" />
+            </div>
+            <figcaption class="t-mono">{photoB.data.caption}</figcaption>
+          </figure>
+        )
+      }
+    </div>
+  </section>
+
+  <section class="ab surface-paper ab-tight" data-surface="paper" aria-labelledby="fields">
+    <div class="ab-grid wrap">
+      <h2 id="fields" class="ab-h">活動分野</h2>
+      <div class="ab-col">
+        <p>個々の取り組みは、次の4つの分野で分類しています。分野はプロジェクトの名前ではなく、取り組みにつけるタグです。</p>
+        <dl class="fields">
+          {
+            Object.entries(TAGS).map(([k, v]) => (
+              <div>
+                <dt>
+                  <span class="f-ja">{v.ja}</span>
+                  <span class="f-en t-mono">{v.en}</span>
+                </dt>
+                <dd>{tagNotes[k as keyof typeof TAGS]}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="ab surface-paper ab-tight" data-surface="paper" aria-labelledby="lab">
+    <div class="ab-grid wrap">
+      <h2 id="lab" class="ab-h">古橋研究室と横瀬町</h2>
+      <div class="ab-col">
+        <p>
+          古橋研究室の Medium には、遅くとも2022年から横瀬町に関する記事があります。次の記事は研究室のゼミやドローン部としての取り組みで、横瀬部の活動ではありません。
+        </p>
+        <ol class="hist">
+          {
+            labHistory.map((h) => (
+              <li>
+                <span class="t-mono">{h.date}</span>
+                <a class="text-link" href={h.url} target="_blank" rel="noopener">
+                  {h.title}
+                </a>
+                <span class="hist-note">{h.note}</span>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="sources" class="src surface-dark" data-surface="dark" aria-labelledby="src-h">
+    <div class="ab-grid wrap">
+      <h2 id="src-h" class="ab-h">データの出典と生成条件</h2>
+      <div class="ab-col">
+        <dl class="src-dl">
+          <dt>等高線</dt>
+          <dd>
+            国土地理院「標高タイル（DEM10B, 10 m メッシュ）」を加工して作成。<a class="text-link" href={terrain.source.demUrl} target="_blank" rel="noopener">地理院タイル一覧</a>
+          </dd>
+          <dt>町域</dt>
+          <dd>
+            国土交通省「国土数値情報（行政区域データ N03, 2025年1月1日時点）」を加工して作成。<a class="text-link" href={terrain.source.boundaryUrl} target="_blank" rel="noopener">データの説明</a>
+          </dd>
+          <dt>対象範囲</dt>
+          <dd class="t-mono">{terrain.bbox.west}–{terrain.bbox.east}°E / {terrain.bbox.south}–{terrain.bbox.north}°N</dd>
+          <dt>座標参照系</dt>
+          <dd>図版：Web メルカトル（EPSG:3857 のタイル座標, ズーム14）／ 地図データ：経緯度（WGS84）</dd>
+          <dt>間隔</dt>
+          <dd>10 m・20 m・50 m を比較し、図版は 50 m（250 m ごとに主曲線）、地図は 20 m（100 m ごとに主曲線）を採用</dd>
+          <dt>生成日</dt>
+          <dd class="t-mono">{terrain.generatedAt}（scripts/generate-contours.py）</dd>
+          <dt>写真</dt>
+          <dd>横瀬部による提供写真（2026年10月撮影）。人物が写っていない風景写真のみを使用し、位置情報などのメタデータは削除しています。写真のライセンスは未確定のため、転載・再配布はできません。</dd>
+          <dt>活動地点</dt>
+          <dd>Medium の記事で活動を確認できた場所のみ。座標は OpenStreetMap（© OpenStreetMap contributors, ODbL）から取得しています。</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .ab {
+    padding-block: clamp(4rem, 9vw, 8rem);
+  }
+  .ab-tight {
+    padding-top: 0;
+  }
+  .ab-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    column-gap: 1rem;
+    row-gap: 1.5rem;
+  }
+  .ab-h {
+    grid-column: 1 / span 3;
+    margin: 0;
+    font-size: 1.05rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid currentColor;
+    align-self: start;
+  }
+  .ab-col {
+    grid-column: 5 / span 6;
+  }
+  .ab-col p {
+    margin: 0 0 1.25rem;
+    max-width: 34em;
+  }
+  .ab-photo {
+    grid-column: 11 / -1;
+    margin: -6rem 0 0;
+  }
+  .ab-photo.is-low {
+    margin: 4rem 0 0;
+  }
+  .mask {
+    overflow: hidden;
+    aspect-ratio: 3 / 4;
+  }
+  .mask :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  figcaption {
+    margin-top: 0.5rem;
+  }
+  .surface-paper figcaption {
+    color: var(--color-ink-soft);
+  }
+  .area {
+    padding-block: clamp(4rem, 9vw, 8rem);
+  }
+  .area-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    column-gap: 1rem;
+    row-gap: 2.5rem;
+  }
+  .area-text {
+    grid-column: 1 / span 4;
+  }
+  .area-text .ab-h {
+    margin-bottom: 1.5rem;
+  }
+  .area-text p {
+    margin: 0 0 1.5rem;
+  }
+  .area-dl {
+    margin: 0 0 1.5rem;
+  }
+  .area-dl div {
+    padding-block: 0.6rem;
+    border-top: 1px solid var(--rule-dark);
+  }
+  .area-dl dt {
+    color: var(--color-sage-light);
+  }
+  .area-dl dd {
+    margin: 0.2rem 0 0;
+    font-size: 0.9rem;
+  }
+  .area-note {
+    font-size: 0.8rem;
+    color: var(--color-sage-light);
+  }
+  .area-fig {
+    grid-column: 6 / -1;
+    color: var(--color-paper);
+  }
+  .fields {
+    margin: 0;
+  }
+  .fields div {
+    display: grid;
+    grid-template-columns: 14rem 1fr;
+    gap: 1rem;
+    padding-block: 1rem;
+    border-top: 1px solid var(--rule-paper);
+  }
+  .fields dt {
+    display: grid;
+  }
+  .f-ja {
+    font-weight: 700;
+    font-size: 1.15rem;
+  }
+  .f-en {
+    color: var(--color-ink-soft);
+  }
+  .fields dd {
+    margin: 0;
+  }
+  .hist {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .hist li {
+    display: grid;
+    grid-template-columns: 5.5rem 1fr auto;
+    gap: 1rem;
+    padding-block: 0.8rem;
+    border-top: 1px solid var(--rule-paper);
+    align-items: baseline;
+  }
+  .hist-note {
+    font-size: 0.8rem;
+    color: var(--color-ink-soft);
+  }
+  .src {
+    padding-block: clamp(4rem, 8vw, 7rem);
+  }
+  .src-dl {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    margin: 0;
+    font-size: 0.9rem;
+  }
+  .src-dl dt,
+  .src-dl dd {
+    padding-block: 0.75rem;
+    border-top: 1px solid var(--rule-dark);
+    margin: 0;
+  }
+  .src-dl dt {
+    color: var(--color-sage-light);
+  }
+  @media (max-width: 960px) {
+    .ab-h {
+      grid-column: 1 / -1;
+    }
+    .ab-col {
+      grid-column: 1 / span 9;
+    }
+    .ab-photo,
+    .ab-photo.is-low {
+      grid-column: 7 / -1;
+      margin: 0;
+    }
+    .area-text,
+    .area-fig {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 760px) {
+    .ab-col {
+      grid-column: 1 / -1;
+    }
+    .fields div,
+    .hist li {
+      grid-template-columns: 1fr;
+      gap: 0.25rem;
+    }
+    .src-dl {
+      grid-template-columns: 1fr;
+    }
+    .src-dl dd {
+      border-top: 0;
+      padding-top: 0;
+    }
+  }
+</style>

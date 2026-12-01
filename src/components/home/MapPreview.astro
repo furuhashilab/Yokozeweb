@@ -1,0 +1,52 @@
+---
+import { url } from '../../lib/url';
+import FieldMap from '../map/FieldMap.astro';
+---
+
+<section class="mp surface-dark" data-surface="dark" aria-labelledby="mp-title">
+  <div class="mp-head wrap">
+    <h2 id="mp-title" class="mp-title t-display">Field Map</h2>
+    <div class="mp-text">
+      <p>等高線と地形の陰影に、活動した場所を重ねています。地点を選ぶと、そこで行った活動が表示されます。載せているのは、記事で活動を確認でき、座標の出典がある地点だけです。</p>
+      <a class="go" href={url('/map/')}>フィールドマップを開く</a>
+    </div>
+  </div>
+  <div class="wrap">
+    <FieldMap mode="preview" />
+  </div>
+</section>
+
+<style>
+  .mp {
+    padding-block: clamp(5rem, 10vw, 8rem);
+  }
+  .mp-head {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    column-gap: 1rem;
+    align-items: end;
+    margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+  }
+  .mp-title {
+    grid-column: 1 / span 7;
+    margin: 0;
+    font-size: clamp(3.2rem, 9vw, 8.5rem);
+  }
+  .mp-text {
+    grid-column: 9 / -1;
+    font-size: 0.925rem;
+  }
+  .mp-text p {
+    margin: 0 0 0.5rem;
+    color: var(--color-sage-light);
+  }
+  @media (max-width: 860px) {
+    .mp-title,
+    .mp-text {
+      grid-column: 1 / -1;
+    }
+    .mp-text {
+      margin-top: 1rem;
+    }
+  }
+</style>

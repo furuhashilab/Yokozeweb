@@ -1,0 +1,469 @@
+---
+import { url } from '../../lib/url';
+import { terrain, toSvg, lat, lon } from '../../lib/terrain';
+import { getImage } from '../../lib/content';
+import Picture from '../common/Picture.astro';
+
+const [W, H] = terrain.size;
+const t = terrain.town;
+const [sx, sy] = toSvg(t.maxAt[0], t.maxAt[1]);
+// 16:9 を想定した初期 viewBox（JS が画面比に合わせて再計算する）
+const vbh = 900;
+const vbw = Math.min(W, vbh * (16 / 9));
+const vx = Math.max(0, Math.min(W - vbw, sx - vbw * 0.34));
+const vy = Math.max(0, Math.min(H - vbh, sy - vbh * 0.46));
+const photo = await getImage('buko-gold');
+---
+
+<section class="hero surface-dark" data-surface="dark" aria-labelledby="hero-title">
+  <div class="hero-terrain" data-hero data-w={W} data-h={H} data-sx={sx.toFixed(1)} data-sy={sy.toFixed(1)} data-src={url('/terrain/yokoze-contours.svg')}>
+    <div class="hero-move" data-hero-move>
+      <svg class="hero-svg" viewBox={`${vx.toFixed(0)} ${vy.toFixed(0)} ${vbw.toFixed(0)} ${vbh}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" data-hero-svg>
+        <defs>
+          <radialGradient id="hero-rg">
+            <stop offset="0.7" stop-color="#fff"></stop>
+            <stop offset="1" stop-color="#000"></stop>
+          </radialGradient>
+          <mask id="hero-mask" maskUnits="userSpaceOnUse" x="0" y="0" width={W} height={H}>
+            <rect width={W} height={H} fill="#000"></rect>
+            <circle data-hero-reveal cx={sx} cy={sy} r={Math.hypot(W, H)} fill="url(#hero-rg)"></circle>
+          </mask>
+        </defs>
+        <g mask="url(#hero-mask)" data-hero-layer>
+          <image href={url('/terrain/yokoze-contours.svg')} x="0" y="0" width={W} height={H} opacity="0.75"></image>
+        </g>
+        <g class="summit" transform={`translate(${sx} ${sy})`}>
+          <circle r="5" class="summit-dot"></circle>
+          <circle r="16" class="summit-ring"></circle>
+          <path d="M-34 0H-20M20 0H34M0 -34V-20M0 20V34" class="summit-cross"></path>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <div class="hero-grid">
+    <p class="hero-tag" lang="ja">横瀬を、私たちのフィールドに。</p>
+
+    <div class="hero-summit t-mono" data-hero-label>
+      <span class="hs-name">武甲山</span>
+      <span class="hs-coord">{lat(t.maxAt[1])} {lon(t.maxAt[0])}</span>
+      <span>{t.maxElev} m<small>（DEM10B の町域内最大値）</small></span>
+    </div>
+
+    <h1 id="hero-title" class="hero-title t-display">
+      <span class="line"><span>Yokoze</span></span>
+      <span class="line"><span>Field.</span></span>
+      <span class="sr-only">横瀬部 — 横瀬を、私たちのフィールドに。</span>
+    </h1>
+
+    <p class="hero-org">Furuhashi Lab / Aoyama Gakuin University</p>
+
+    {
+      photo && (
+        <figure class="hero-photo">
+          <div class="hero-photo-mask">
+            <Picture image={photo} sizes="(max-width: 760px) 30vw, 15vw" loading="eager" fetchpriority="high" />
+          </div>
+          <figcaption class="t-mono">武甲山 2026.10</figcaption>
+        </figure>
+      )
+    }
+
+    <dl class="hero-legend t-mono">
+      <div><dt><i class="lg lg-line"></i></dt><dd>等高線 50 m 間隔</dd></div>
+      <div><dt><i class="lg lg-major"></i></dt><dd>主曲線 250 m ごと</dd></div>
+      <div><dt><i class="lg lg-live"></i></dt><dd>標高計の現在値</dd></div>
+      <div><dt><i class="lg lg-bound"></i></dt><dd>横瀬町 町境</dd></div>
+      <div class="lg-src"><dd>国土地理院 DEM10B ／ 国土数値情報 N03 を加工</dd></div>
+    </dl>
+
+    <a class="hero-scroll t-mono" href="#about-preview" aria-label="次のセクションへ（スクロールすると標高計の値が上がります）">
+      <span aria-hidden="true">スクロールして標高を上がる</span>
+      <i aria-hidden="true"></i>
+    </a>
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    min-height: 100svh;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .hero-terrain,
+  .hero-move {
+    position: absolute;
+    inset: 0;
+  }
+  .hero-move {
+    will-change: transform;
+  }
+  .hero-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .hero-svg :global(.lines path) {
+    vector-effect: non-scaling-stroke;
+    stroke: var(--color-sage);
+    stroke-width: 0.9;
+    transition:
+      stroke 0.4s,
+      stroke-width 0.4s;
+  }
+  .hero-svg :global(.lines path.m) {
+    stroke: var(--color-paper);
+    stroke-width: 1.3;
+  }
+  .hero-svg :global(.lines path.is-live) {
+    stroke: var(--color-gold);
+    stroke-width: 2.2;
+    stroke-opacity: 1 !important;
+  }
+  .hero-svg :global(.boundary) {
+    vector-effect: non-scaling-stroke;
+    stroke: var(--color-gold);
+    stroke-width: 1.2;
+    stroke-dasharray: 2 6;
+    opacity: 0.85;
+  }
+  .summit-dot {
+    fill: var(--color-gold);
+  }
+  .summit-ring,
+  .summit-cross {
+    fill: none;
+    stroke: var(--color-gold);
+    stroke-width: 1.2;
+    vector-effect: non-scaling-stroke;
+  }
+
+  /* ---------- layout ---------- */
+  .hero-grid {
+    position: relative;
+    z-index: 2;
+    min-height: 100svh;
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    grid-template-rows: var(--header-h) 1fr auto auto;
+    column-gap: 1rem;
+    padding: 0 var(--gutter-r, var(--gutter)) clamp(1.25rem, 3vh, 2.25rem) var(--gutter);
+    pointer-events: none;
+  }
+  .hero-grid > * {
+    pointer-events: auto;
+  }
+  .hero-tag {
+    position: absolute;
+    top: calc(var(--header-h) + 2.5rem);
+    right: var(--gutter-r, var(--gutter));
+    margin: 0;
+    writing-mode: vertical-rl;
+    font-size: clamp(1.1rem, 1.6vw, 1.5rem);
+    font-weight: 700;
+    letter-spacing: 0.32em;
+    line-height: 1;
+  }
+  .hero-summit {
+    position: absolute;
+    left: var(--sum-x, 34%);
+    top: var(--sum-y, 46%);
+    translate: 46px -50%;
+    display: grid;
+    gap: 0.1rem;
+    padding-left: 0.75rem;
+    border-left: 1px solid var(--color-gold);
+    color: var(--color-paper);
+    text-shadow: 0 0 6px var(--color-forest), 0 0 2px var(--color-forest);
+  }
+  .hs-name {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: 0.875rem;
+  }
+  .hero-summit small {
+    font-size: 0.68rem;
+    color: var(--color-sage-light);
+  }
+  .hero-title {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin: 0;
+    font-size: clamp(4.2rem, min(13.2vw, 24vh), 13rem);
+    color: var(--color-paper);
+    font-weight: 600;
+  }
+  .hero-title .line {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.04em;
+  }
+  .hero-title .line > span {
+    display: inline-block;
+    animation: rise 1.25s var(--ease-terrain) both;
+  }
+  .hero-title .line:nth-child(2) {
+    padding-left: 0.62em;
+  }
+  .hero-title .line:nth-child(2) > span {
+    animation-delay: 0.12s;
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(105%);
+    }
+  }
+  .hero-org {
+    grid-column: 1 / span 6;
+    grid-row: 4;
+    margin: 1.25rem 0 0;
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .hero-photo {
+    position: absolute;
+    top: calc(var(--header-h) + 3.5rem);
+    right: calc(var(--gutter-r, var(--gutter)) + 4.5rem);
+    width: clamp(9rem, 14vw, 15rem);
+    margin: 0;
+  }
+  .hero-photo-mask {
+    aspect-ratio: 3 / 5;
+    overflow: hidden;
+    animation: slit 1.1s var(--ease-terrain) both;
+  }
+  .hero-photo-mask :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 30%;
+  }
+  .hero-photo figcaption {
+    margin-top: 0.5rem;
+    color: var(--color-sage-light);
+  }
+  @keyframes slit {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  .hero-legend {
+    grid-column: 9 / -1;
+    grid-row: 4;
+    align-self: end;
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    justify-content: end;
+    gap: 0.2rem 1.5rem;
+    margin: 0;
+    color: var(--color-sage-light);
+  }
+  .hero-legend div {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .hero-legend dd {
+    margin: 0;
+  }
+  .lg-src {
+    grid-column: 1 / -1;
+    justify-content: end;
+    font-size: 0.65rem;
+  }
+  .lg {
+    display: block;
+    width: 22px;
+    height: 0;
+    border-top: 1px solid var(--color-sage);
+  }
+  .lg-major {
+    border-top: 1.5px solid var(--color-paper);
+  }
+  .lg-live {
+    border-top: 2px solid var(--color-gold);
+  }
+  .lg-bound {
+    border-top: 1.5px dotted var(--color-gold);
+  }
+  .hero-scroll {
+    position: absolute;
+    left: 50%;
+    bottom: clamp(1.25rem, 3vh, 2.25rem);
+    translate: -50% 0;
+    display: grid;
+    justify-items: center;
+    gap: 0.6rem;
+    min-height: 44px;
+    text-decoration: none;
+    color: var(--color-sage-light);
+  }
+  .hero-scroll i {
+    width: 1px;
+    height: 44px;
+    background: linear-gradient(var(--color-gold), var(--color-gold)) 0 0 / 100% 40% no-repeat;
+    background-color: rgb(129 152 140 / 0.35);
+    animation: drop 1.8s var(--ease-terrain) 3;
+  }
+  @keyframes drop {
+    from {
+      background-position: 0 -120%;
+    }
+    to {
+      background-position: 0 220%;
+    }
+  }
+
+  @media (max-width: 960px) {
+    .hero-legend {
+      display: none;
+    }
+    .hero-scroll {
+      left: auto;
+      right: var(--gutter);
+      translate: none;
+      justify-items: end;
+    }
+  }
+  @media (max-width: 760px) {
+    .hero-tag {
+      top: calc(var(--header-h) + 1rem);
+      font-size: 1.05rem;
+    }
+    .hero-photo {
+      top: calc(var(--header-h) + 1rem);
+      left: var(--gutter);
+      right: auto;
+      width: 30vw;
+    }
+    .hero-org {
+      grid-column: 1 / -1;
+      font-size: 0.7rem;
+      padding-right: 7.5rem; /* 右下の標高計と重ならないように */
+    }
+    .hero-scroll span {
+      display: none;
+    }
+    .hero-summit small,
+    .hero-summit .hs-coord {
+      display: none;
+    }
+    .hero-title {
+      font-size: 21vw;
+    }
+  }
+</style>
+
+<script>
+  import { onPage, prefersReducedMotion, isSmallScreen } from '../../scripts/lifecycle';
+
+  onPage(async () => {
+    const root = document.querySelector<HTMLElement>('[data-hero]');
+    if (!root) return;
+    const svg = root.querySelector<SVGSVGElement>('[data-hero-svg]')!;
+    const layer = svg.querySelector<SVGGElement>('[data-hero-layer]')!;
+    const reveal = svg.querySelector<SVGCircleElement>('[data-hero-reveal]')!;
+    const label = document.querySelector<HTMLElement>('[data-hero-label]');
+    const W = Number(root.dataset.w);
+    const H = Number(root.dataset.h);
+    const sx = Number(root.dataset.sx);
+    const sy = Number(root.dataset.sy);
+    const reduced = prefersReducedMotion();
+    const cleanups: (() => void)[] = [];
+
+    // 画面比に合わせて viewBox を決め、武甲山が左寄り・中段に来るよう切り出す
+    const fit = () => {
+      const a = root.clientWidth / root.clientHeight;
+      let vbh = isSmallScreen() ? 760 : 900;
+      let vbw = vbh * a;
+      if (vbw > W) {
+        vbw = W;
+        vbh = vbw / a;
+      }
+      const fx = isSmallScreen() ? 0.3 : 0.34;
+      const vx = Math.max(0, Math.min(W - vbw, sx - vbw * fx));
+      const vy = Math.max(0, Math.min(H - vbh, sy - vbh * 0.46));
+      svg.setAttribute('viewBox', `${vx.toFixed(1)} ${vy.toFixed(1)} ${vbw.toFixed(1)} ${vbh.toFixed(1)}`);
+      if (label) {
+        label.style.setProperty('--sum-x', `${((sx - vx) / vbw) * 100}%`);
+        label.style.setProperty('--sum-y', `${((sy - vy) / vbh) * 100}%`);
+      }
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(root);
+    cleanups.push(() => ro.disconnect());
+
+    // 等高線 SVG を読み込み、<image> をパスに差し替える（ハイライトとアニメーションのため）
+    let paths: SVGPathElement[] = [];
+    try {
+      const res = await fetch(root.dataset.src!);
+      const doc = new DOMParser().parseFromString(await res.text(), 'image/svg+xml');
+      const lines = doc.querySelector('g.lines');
+      const boundary = doc.querySelector('path.boundary');
+      if (lines) {
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('class', 'lines');
+        g.setAttribute('fill', 'none');
+        g.innerHTML = lines.innerHTML;
+        layer.replaceChildren(g);
+        if (boundary) layer.appendChild(document.importNode(boundary, true));
+        paths = [...g.querySelectorAll<SVGPathElement>('path')];
+        const elevs = paths.map((p) => Number(p.dataset.e));
+        const lo = Math.min(...elevs);
+        const hi = Math.max(...elevs);
+        // 標高が高いほど明るく：地形の量感を線の濃淡で出す
+        paths.forEach((p, i) => p.setAttribute('stroke-opacity', String(0.28 + 0.62 * ((elevs[i] - lo) / (hi - lo)))));
+      }
+    } catch {
+      /* 読み込めなければ <image> のまま表示する */
+    }
+
+    // 標高計と連動して、現在の標高に最も近い等高線を金色にする
+    let live: SVGPathElement | undefined;
+    const onElev = (e: Event) => {
+      const elev = (e as CustomEvent<{ elev: number }>).detail.elev;
+      const level = Math.max(250, Math.round(elev / 50) * 50);
+      const next = paths.find((p) => Number(p.dataset.e) === level);
+      if (next === live) return;
+      live?.classList.remove('is-live');
+      next?.classList.add('is-live');
+      live = next;
+    };
+    addEventListener('yokoze:elev', onElev);
+    cleanups.push(() => removeEventListener('yokoze:elev', onElev));
+    dispatchEvent(new Event('scroll'));
+
+    if (!reduced) {
+      const { gsap } = await import('gsap');
+      const { ScrollTrigger } = await import('gsap/ScrollTrigger');
+      gsap.registerPlugin(ScrollTrigger);
+      const ctx = gsap.context(() => {
+        // 武甲山頂から等高線が広がるように描画（コンテンツの表示は待たせない）
+        gsap.fromTo(reveal, { attr: { r: 0 } }, { attr: { r: Math.hypot(W, H) }, duration: 2.6, ease: 'power2.inOut' });
+        if (paths.length) {
+          const sorted = [...paths].sort((a, b) => Number(b.dataset.e) - Number(a.dataset.e));
+          gsap.from(sorted, { opacity: 0, duration: 0.8, stagger: 0.04, ease: 'power1.out' });
+        }
+        // スクロールに応じて地形をゆっくり動かす
+        if (!isSmallScreen()) {
+          gsap.to('[data-hero-move]', {
+            yPercent: 12,
+            scale: 1.06,
+            ease: 'none',
+            scrollTrigger: { trigger: root, start: 'top top', end: 'bottom top', scrub: true },
+          });
+        }
+      });
+      cleanups.push(() => ctx.revert());
+    }
+
+    return () => cleanups.forEach((c) => c());
+  });
+</script>

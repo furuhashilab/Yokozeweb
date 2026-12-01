@@ -1,0 +1,134 @@
+---
+import { terrain } from '../../lib/terrain';
+const { minElev, maxElev } = terrain.town;
+const ticks: number[] = [];
+for (let e = Math.ceil(minElev / 100) * 100; e <= maxElev; e += 100) ticks.push(e);
+const pos = (e: number) => ((e - minElev) / (maxElev - minElev)) * 100;
+---
+
+<!--
+  標高計：ページのスクロール位置を、横瀬町の実際の標高レンジ（DEM10B の町域内最小値〜最大値）に対応させて表示する。
+  スクロール量を示す装飾的なインジケーターなので支援技術からは隠す（同じ情報は本文中にもある）。
+-->
+<div class="alt" data-altimeter data-min={minElev} data-max={maxElev} aria-hidden="true">
+  <div class="alt-read t-mono">
+    <span class="alt-k">標高</span>
+    <span class="alt-v" data-alt-value>{minElev.toFixed(1)}</span><span class="alt-u">m</span>
+  </div>
+  <div class="alt-track">
+    {
+      ticks.map((e) => (
+        <span class:list={['tick', { major: e % 500 === 0 }]} style={`bottom:${pos(e)}%`}>
+          {e % 500 === 0 && <em class="t-mono">{e}</em>}
+        </span>
+      ))
+    }
+    <span class="alt-marker" data-alt-marker></span>
+  </div>
+  <div class="alt-ends t-mono">
+    <span>武甲山 {maxElev}</span>
+  </div>
+</div>
+
+<style>
+  .alt {
+    position: fixed;
+    z-index: 30;
+    right: calc(var(--gutter) * 0.6);
+    top: 50%;
+    translate: 0 -50%;
+    display: grid;
+    justify-items: end;
+    gap: 0.75rem;
+    color: var(--color-paper);
+    transition: color 0.35s, opacity 0.4s;
+    pointer-events: none;
+  }
+  :global(html[data-under='paper']) .alt {
+    color: var(--color-forest);
+  }
+  .alt-read {
+    display: flex;
+    align-items: baseline;
+    gap: 0.3rem;
+    order: 2;
+    font-size: 0.7rem;
+  }
+  .alt-k {
+    opacity: 0.7;
+  }
+  .alt-v {
+    min-width: 4.3ch;
+    text-align: right;
+    font-size: 0.8rem;
+  }
+  .alt-ends {
+    order: 0;
+    font-size: 0.62rem;
+    opacity: 0.7;
+  }
+  .alt-track {
+    order: 1;
+    position: relative;
+    width: 18px;
+    height: min(38vh, 340px);
+    border-right: 1px solid currentColor;
+    opacity: 0.9;
+  }
+  .tick {
+    position: absolute;
+    right: 0;
+    width: 6px;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.55;
+  }
+  .tick.major {
+    width: 12px;
+    opacity: 1;
+  }
+  .tick em {
+    position: absolute;
+    right: 18px;
+    top: -0.55em;
+    font-style: normal;
+    font-size: 0.6rem;
+    opacity: 0.75;
+  }
+  .alt-marker {
+    position: absolute;
+    right: -1px;
+    bottom: 0;
+    width: 22px;
+    height: 2px;
+    background: var(--color-gold);
+    will-change: transform;
+  }
+  :global(html[data-under='paper']) .alt-marker {
+    background: var(--color-mountain);
+  }
+  :global(html[data-menu-open]) .alt {
+    opacity: 0;
+  }
+  @media (max-width: 760px) {
+    .alt {
+      top: auto;
+      bottom: 0.75rem;
+      translate: none;
+    }
+    .alt-track,
+    .alt-ends {
+      display: none;
+    }
+    .alt {
+      right: 0.5rem;
+      padding: 0.3rem 0.55rem;
+      background: var(--color-forest);
+      border: 1px solid var(--rule-dark);
+    }
+    :global(html[data-under='paper']) .alt {
+      background: var(--color-paper);
+      border-color: var(--rule-paper);
+    }
+  }
+</style>

@@ -1,0 +1,365 @@
+---
+import { url, isCurrent } from '../../lib/url';
+import { terrain, lat, lon } from '../../lib/terrain';
+import { NAV } from '../../data/site';
+
+const path = Astro.url.pathname;
+const current = [...NAV].reverse().find((n) => isCurrent(path, n.href)) ?? NAV[0];
+const t = terrain.town;
+---
+
+<header class="hdr" data-header>
+  <a class="brand" href={url('/')} aria-label="横瀬部 トップへ">
+    <span class="brand-ja">横瀬部</span>
+    <span class="brand-en">Yokoze Field</span>
+  </a>
+  <p class="here t-mono" aria-hidden="true">{current.en}</p>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-menu" data-menu-open>
+    <span class="menu-label">Menu</span>
+    <span class="menu-icon" aria-hidden="true"><i></i><i></i></span>
+  </button>
+</header>
+
+<div id="site-menu" class="menu" role="dialog" aria-modal="true" aria-label="サイトメニュー" hidden data-menu>
+  <div class="menu-bg" aria-hidden="true"></div>
+  <div class="menu-inner">
+    <div class="menu-top">
+      <span class="brand-ja">横瀬部</span>
+      <button class="menu-btn is-close" type="button" data-menu-close>
+        <span class="menu-label">閉じる</span>
+        <span class="menu-icon is-x" aria-hidden="true"><i></i><i></i></span>
+      </button>
+    </div>
+    <nav aria-label="メインメニュー">
+      <ol class="menu-list">
+        {
+          NAV.map((n) => (
+            <li>
+              <a href={url(n.href)} aria-current={n === current ? 'page' : undefined}>
+                <span class="m-en">{n.en}</span>
+                <span class="m-ja">{n.ja}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+    <dl class="menu-meta t-mono">
+      <div><dt>町域</dt><dd>{lat(t.bounds[1])}–{lat(t.bounds[3]).replace('°N', '')}°N / {lon(t.bounds[0])}–{lon(t.bounds[2]).replace('°E', '')}°E</dd></div>
+      <div><dt>標高</dt><dd>{t.minElev}–{t.maxElev} m（DEM10B）</dd></div>
+    </dl>
+  </div>
+</div>
+
+<style>
+  .hdr {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 40;
+    height: var(--header-h);
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding-inline: var(--gutter);
+    color: var(--color-paper);
+    transition: color 0.35s;
+    pointer-events: none;
+  }
+  .hdr > * {
+    pointer-events: auto;
+  }
+  :global(html[data-under='paper']) .hdr {
+    color: var(--color-forest);
+  }
+  /* スクロール後は下の面と同じ色の帯を敷き、本文と重ならないようにする */
+  .hdr::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--color-forest);
+    border-bottom: 1px solid var(--rule-dark);
+    opacity: 0;
+    transition: opacity 0.3s, background-color 0.35s;
+  }
+  :global(html[data-scrolled]) .hdr::before {
+    opacity: 1;
+  }
+  :global(html[data-under='green']) .hdr::before {
+    background: var(--color-mountain);
+  }
+  :global(html[data-under='paper']) .hdr::before {
+    background: var(--color-paper);
+    border-color: var(--rule-paper);
+  }
+  .brand {
+    justify-self: start;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    text-decoration: none;
+    min-height: 44px;
+    align-items: center;
+  }
+  .brand-ja {
+    font-weight: 800;
+    font-size: 1.05rem;
+    letter-spacing: 0.12em;
+  }
+  .brand-en {
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    letter-spacing: 0;
+    opacity: 0.75;
+  }
+  .here {
+    margin: 0;
+    opacity: 0.8;
+  }
+  .menu-btn {
+    justify-self: end;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 0 0 0.5rem;
+    background: none;
+    border: 0;
+    color: inherit;
+    font: 600 0.9rem/1 var(--font-display);
+    cursor: pointer;
+  }
+  .menu-icon {
+    position: relative;
+    width: 28px;
+    height: 12px;
+  }
+  .menu-icon i {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1.5px;
+    background: currentColor;
+    transition: transform 0.4s var(--ease-terrain);
+  }
+  .menu-icon i:first-child {
+    top: 0;
+  }
+  .menu-icon i:last-child {
+    bottom: 0;
+    left: 8px;
+  }
+  .menu-btn:hover .menu-icon i:last-child {
+    transform: translateX(-8px);
+  }
+  .menu-icon.is-x i {
+    top: 50%;
+    bottom: auto;
+    left: 0;
+  }
+  .menu-icon.is-x i:first-child {
+    transform: rotate(20deg);
+  }
+  .menu-icon.is-x i:last-child {
+    transform: rotate(-20deg);
+  }
+
+  /* ---------- fullscreen menu ---------- */
+  .menu {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    color: var(--color-paper);
+    clip-path: inset(0 0 100% 0);
+    transition: clip-path 0.7s var(--ease-terrain);
+    overflow-y: auto;
+  }
+  .menu.is-open {
+    clip-path: inset(0 0 0 0);
+  }
+  .menu-bg {
+    position: fixed;
+    inset: 0;
+    background: var(--color-mountain);
+  }
+  .menu-bg::after {
+    content: '';
+    position: absolute;
+    inset: -5%;
+    background: var(--color-sage);
+    opacity: 0.22;
+    mask: var(--contours) 62% 70% / cover no-repeat;
+    -webkit-mask: var(--contours) 62% 70% / cover no-repeat;
+  }
+  .menu-inner {
+    position: relative;
+    min-height: 100%;
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    grid-template-rows: var(--header-h) 1fr auto;
+    column-gap: 1rem;
+    padding: 0 var(--gutter) 1.5rem;
+  }
+  .menu-top {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  nav {
+    grid-column: 5 / -1;
+    align-self: center;
+    padding-block: 2rem;
+  }
+  .menu-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .menu-list li {
+    border-top: 1px solid rgb(242 240 231 / 0.18);
+  }
+  .menu-list li:last-child {
+    border-bottom: 1px solid rgb(242 240 231 / 0.18);
+  }
+  .menu-list a {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: clamp(0.35rem, 1.2vh, 0.9rem);
+    text-decoration: none;
+    transform: translateY(40%);
+    opacity: 0;
+    transition:
+      transform 0.7s var(--ease-terrain),
+      opacity 0.5s,
+      color 0.25s;
+  }
+  .menu.is-open .menu-list a {
+    transform: none;
+    opacity: 1;
+  }
+  .menu.is-open .menu-list li:nth-child(1) a { transition-delay: 0.12s; }
+  .menu.is-open .menu-list li:nth-child(2) a { transition-delay: 0.16s; }
+  .menu.is-open .menu-list li:nth-child(3) a { transition-delay: 0.2s; }
+  .menu.is-open .menu-list li:nth-child(4) a { transition-delay: 0.24s; }
+  .menu.is-open .menu-list li:nth-child(5) a { transition-delay: 0.28s; }
+  .menu.is-open .menu-list li:nth-child(6) a { transition-delay: 0.32s; }
+  .m-en {
+    font: 600 clamp(2.4rem, 6.4vw, 5.6rem) / 1 var(--font-display);
+    letter-spacing: -0.04em;
+    transition: transform 0.5s var(--ease-terrain);
+  }
+  .m-ja {
+    font-size: 0.9rem;
+    opacity: 0.8;
+  }
+  .menu-list a:hover .m-en,
+  .menu-list a:focus-visible .m-en {
+    transform: translateX(0.4em);
+  }
+  .menu-list a:hover,
+  .menu-list a[aria-current='page'] {
+    color: var(--color-gold);
+  }
+  .menu-meta {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 2rem;
+    margin: 0;
+    opacity: 0.8;
+  }
+  .menu-meta div {
+    display: flex;
+    gap: 0.75rem;
+  }
+  .menu-meta dd {
+    margin: 0;
+  }
+  @media (max-width: 760px) {
+    .here {
+      display: none;
+    }
+    .hdr {
+      grid-template-columns: 1fr auto;
+    }
+    nav {
+      grid-column: 1 / -1;
+    }
+    .brand-en {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  import { onPage } from '../../scripts/lifecycle';
+
+  onPage(() => {
+    const menu = document.querySelector<HTMLElement>('[data-menu]');
+    const openBtn = document.querySelector<HTMLButtonElement>('[data-menu-open]');
+    const closeBtn = document.querySelector<HTMLButtonElement>('[data-menu-close]');
+    if (!menu || !openBtn || !closeBtn) return;
+    const outside = () => [document.querySelector('main'), document.querySelector('footer'), document.querySelector('[data-header]'), document.querySelector('[data-altimeter]')];
+    let lastFocus: HTMLElement | null = null;
+
+    const focusables = () => [...menu.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')];
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        close();
+      } else if (e.key === 'Tab') {
+        const f = focusables();
+        const first = f[0];
+        const last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    function open() {
+      lastFocus = document.activeElement as HTMLElement;
+      menu!.hidden = false;
+      outside().forEach((el) => el?.setAttribute('inert', ''));
+      document.documentElement.style.overflow = 'hidden';
+      requestAnimationFrame(() => {
+        menu!.classList.add('is-open');
+        openBtn!.setAttribute('aria-expanded', 'true');
+        (menu!.querySelector('a[aria-current]') as HTMLElement | null ?? focusables()[1])?.focus();
+      });
+      document.addEventListener('keydown', onKey);
+    }
+    function close(restore = true) {
+      menu!.classList.remove('is-open');
+      openBtn!.setAttribute('aria-expanded', 'false');
+      outside().forEach((el) => el?.removeAttribute('inert'));
+      document.documentElement.style.overflow = '';
+      document.removeEventListener('keydown', onKey);
+      const done = () => {
+        if (!menu!.classList.contains('is-open')) menu!.hidden = true;
+      };
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) done();
+      else setTimeout(done, 700);
+      if (restore) lastFocus?.focus();
+    }
+    openBtn.addEventListener('click', open);
+    closeBtn.addEventListener('click', () => close());
+    // ページ遷移時はフォーカスを戻さずに閉じる
+    const links = menu.querySelectorAll('a');
+    links.forEach((a) => a.addEventListener('click', () => close(false)));
+
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.documentElement.style.overflow = '';
+    };
+  });
+</script>

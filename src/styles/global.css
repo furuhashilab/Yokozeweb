@@ -1,0 +1,238 @@
+@import 'tailwindcss';
+
+/* ------------------------------------------------------------------
+   Design tokens — docs/DESIGN.md と対応
+   ------------------------------------------------------------------ */
+@theme {
+  --color-forest: #111b18;
+  --color-mountain: #263d32;
+  --color-sage: #81988c;
+  --color-gold: #bcab53;
+  --color-blue: #426ea4;
+  --color-paper: #f2f0e7;
+  --color-sage-light: #a9b8af; /* forest 上の補助テキスト（AA 7:1 以上） */
+  --color-ink-soft: #3a4c43; /* paper 上の補助テキスト（AA 8:1 以上） */
+
+  /* 日本語は OS 標準のゴシック体を使う（Web フォントの Noto Sans JP は 100 以上の分割ファイルになり、
+     モバイルの表示速度を大きく落としたため不採用。docs/DESIGN.md 参照） */
+  --font-jp: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Noto Sans CJK JP', 'Yu Gothic UI', 'YuGothic', 'Meiryo', sans-serif;
+  --font-display: 'Space Grotesk Variable', var(--font-jp);
+  --font-sans: var(--font-jp);
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --ease-terrain: cubic-bezier(0.22, 0.8, 0.18, 1);
+}
+
+:root {
+  --gutter: clamp(1rem, 3.2vw, 3rem);
+  --header-h: 4.5rem;
+  --rule-dark: rgb(129 152 140 / 0.32);
+  --rule-paper: rgb(17 27 24 / 0.18);
+  color-scheme: dark;
+}
+
+/* ------------------------------------------------------------------ base */
+@layer base {
+  html {
+    background: var(--color-forest);
+    color: var(--color-paper);
+    font-family: var(--font-sans);
+    font-feature-settings: 'palt' 1;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: var(--header-h);
+  }
+  body {
+    min-height: 100dvh;
+    font-size: 1rem;
+    line-height: 1.85;
+    letter-spacing: 0.02em;
+    overflow-x: clip;
+  }
+  ::selection {
+    background: var(--color-gold);
+    color: var(--color-forest);
+  }
+  a {
+    color: inherit;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 3px;
+    border-radius: 1px;
+  }
+  .surface-paper :focus-visible,
+  [data-surface='paper'] :focus-visible {
+    outline-color: var(--color-mountain);
+  }
+  img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: 0.01em;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+}
+
+/* ------------------------------------------------------------------ surfaces */
+.surface-dark {
+  background: var(--color-forest);
+  color: var(--color-paper);
+}
+.surface-green {
+  background: var(--color-mountain);
+  color: var(--color-paper);
+}
+.surface-paper {
+  background: var(--color-paper);
+  color: var(--color-forest);
+  color-scheme: light;
+}
+
+/* ------------------------------------------------------------------ type helpers */
+.t-display {
+  font-family: var(--font-display);
+  font-weight: 640;
+  letter-spacing: -0.035em;
+  line-height: 0.86;
+}
+.t-mono {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  font-feature-settings: 'zero' 1, 'tnum' 1;
+}
+.t-lead {
+  font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.25rem);
+  line-height: 2;
+}
+.measure {
+  max-width: 36em;
+}
+
+.wrap {
+  padding-inline: var(--gutter);
+}
+/* 右端の標高計のぶんだけ余白を確保 */
+@media (min-width: 761px) {
+  :root {
+    --gutter-r: calc(var(--gutter) + 4.25rem);
+  }
+  .wrap {
+    padding-right: var(--gutter-r);
+  }
+}
+
+/* 細い境界線 */
+.rule {
+  border-top: 1px solid var(--rule-dark);
+}
+.surface-paper .rule {
+  border-color: var(--rule-paper);
+}
+
+/* 本文リンク */
+.text-link {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  transition: text-decoration-color 0.2s;
+}
+.text-link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* 移動を伴うリンク（下線が等高線のように伸びる） */
+.go {
+  --line: var(--color-gold);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.75em;
+  padding-block: 0.6em;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: none;
+  position: relative;
+}
+.go::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.35em;
+  height: 1px;
+  background: var(--line);
+  transform-origin: left;
+  transform: scaleX(0.28);
+  transition: transform 0.5s var(--ease-terrain);
+}
+.go:hover::after,
+.go:focus-visible::after {
+  transform: scaleX(1);
+}
+.surface-paper .go {
+  --line: var(--color-mountain);
+}
+
+/* スクリーンリーダー専用 */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* JS 有効時のみ初期状態を隠す（JS が無くても情報はすべて見える） */
+html.js [data-reveal] {
+  opacity: 0;
+}
+html.js [data-reveal='mask'] {
+  opacity: 1;
+  clip-path: inset(100% 0 0 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  html.js [data-reveal] {
+    opacity: 1 !important;
+    clip-path: none !important;
+    transform: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* 装飾用の等高線背景（CSS 背景画像として使う） */
+.contour-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+/* view transitions */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.22, 0.8, 0.18, 1);
+}

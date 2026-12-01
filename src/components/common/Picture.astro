@@ -1,0 +1,34 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { url } from '../../lib/url';
+
+/**
+ * scripts/optimize-images.py が生成した WebP 群から srcset を組み立てる。
+ * width / height を必ず出力してレイアウトシフトを防ぐ。
+ */
+interface Props {
+  image: CollectionEntry<'images'>;
+  sizes: string;
+  loading?: 'lazy' | 'eager';
+  fetchpriority?: 'high' | 'low' | 'auto';
+  class?: string;
+  alt?: string;
+}
+const { image, sizes, loading = 'lazy', fetchpriority = 'auto', class: cls, alt } = Astro.props;
+const d = image.data;
+const srcset = d.sizes.map((w) => `${url(`/${d.path}-${w}.webp`)} ${w}w`).join(', ');
+const fallbackW = d.sizes.includes(800) ? 800 : d.sizes[d.sizes.length - 1];
+---
+
+<img
+  class={cls}
+  src={url(`/${d.path}-${fallbackW}.webp`)}
+  srcset={srcset}
+  sizes={sizes}
+  width={d.width}
+  height={d.height}
+  alt={alt ?? d.alt}
+  loading={loading}
+  decoding="async"
+  fetchpriority={fetchpriority}
+/>

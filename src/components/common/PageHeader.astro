@@ -1,0 +1,87 @@
+---
+/**
+ * 下層ページの見出し。ページごとに横瀬町の等高線の別の部分を切り出して背景にする。
+ * crop は等高線 SVG 全体に対する表示位置（%）。
+ */
+interface Props {
+  en: string;
+  ja: string;
+  lead?: string;
+  crop?: [number, number];
+  zoom?: number;
+}
+const { en, ja, lead, crop = [30, 70], zoom = 180 } = Astro.props;
+---
+
+<header class="ph surface-dark" data-surface="dark" style={`--cx:${crop[0]}%;--cy:${crop[1]}%;--cz:${zoom}%`}>
+  <div class="ph-contours" aria-hidden="true"></div>
+  <div class="ph-grid wrap">
+    <p class="ph-en t-display" aria-hidden="true" data-reveal="lines">
+      {en.split(' ').map((w) => <span class="line"><span>{w}</span></span>)}
+    </p>
+    <div class="ph-text">
+      <h1 class="ph-ja">{ja}</h1>
+      {lead && <p class="ph-lead">{lead}</p>}
+      <slot />
+    </div>
+  </div>
+</header>
+
+<style>
+  .ph {
+    position: relative;
+    overflow: hidden;
+    padding-top: calc(var(--header-h) + clamp(3rem, 9vw, 8rem));
+    padding-bottom: clamp(2.5rem, 6vw, 5rem);
+    border-bottom: 1px solid var(--rule-dark);
+  }
+  .ph-contours {
+    position: absolute;
+    inset: 0;
+    background: var(--color-sage);
+    opacity: 0.32;
+    mask: var(--contours) var(--cx) var(--cy) / var(--cz) auto no-repeat;
+    -webkit-mask: var(--contours) var(--cx) var(--cy) / var(--cz) auto no-repeat;
+  }
+  .ph-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    column-gap: 1rem;
+    row-gap: 2rem;
+    align-items: end;
+  }
+  .ph-en {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: clamp(3.4rem, 12vw, 12rem);
+  }
+  .ph-en .line {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.04em;
+  }
+  .ph-en .line > span {
+    display: inline-block;
+  }
+  .ph-en .line:nth-child(2) {
+    padding-left: 0.8em;
+  }
+  .ph-text {
+    grid-column: 7 / -1;
+  }
+  .ph-ja {
+    margin: 0 0 0.75rem;
+    font-size: clamp(1.35rem, 2.2vw, 2rem);
+  }
+  .ph-lead {
+    margin: 0;
+    color: var(--color-sage-light);
+    max-width: 32em;
+  }
+  @media (max-width: 860px) {
+    .ph-text {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

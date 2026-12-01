@@ -1,0 +1,51 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { url } from '../lib/url';
+import { terrain } from '../lib/terrain';
+---
+
+<BaseLayout title="ページが見つかりません" description="お探しのページは見つかりませんでした。">
+  <section class="nf surface-dark" data-surface="dark">
+    <div class="nf-contours" aria-hidden="true"></div>
+    <div class="wrap nf-in">
+      <p class="code t-display" aria-hidden="true">404 m</p>
+      <h1>このページは見つかりませんでした。</h1>
+      <p>URL が変わったか、ページが削除された可能性があります。横瀬町の標高 {terrain.town.minElev}〜{terrain.town.maxElev} m のどこかにはありません。</p>
+      <a class="go" href={url('/')}>トップページへ戻る</a>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .nf {
+    position: relative;
+    min-height: 100vh;
+    display: grid;
+    align-items: center;
+    overflow: hidden;
+  }
+  .nf-contours {
+    position: absolute;
+    inset: 0;
+    background: var(--color-sage);
+    opacity: 0.3;
+    mask: var(--contours) 50% 50% / cover no-repeat;
+    -webkit-mask: var(--contours) 50% 50% / cover no-repeat;
+  }
+  .nf-in {
+    position: relative;
+    padding-top: var(--header-h);
+  }
+  .code {
+    margin: 0 0 1rem;
+    font-size: clamp(5rem, 20vw, 18rem);
+    color: var(--color-gold);
+  }
+  h1 {
+    font-size: clamp(1.4rem, 2.6vw, 2.2rem);
+    margin: 0 0 1rem;
+  }
+  p {
+    max-width: 34em;
+  }
+</style>

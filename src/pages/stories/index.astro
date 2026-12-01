@@ -1,0 +1,150 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/common/PageHeader.astro';
+import StoryList from '../../components/stories/StoryList.astro';
+import { getStories } from '../../lib/content';
+
+const stories = await getStories();
+const subjects = [...new Set(stories.map((s) => s.data.subject))];
+const years = [...new Set(stories.map((s) => s.data.fiscalYear))].sort((a, b) => b - a);
+---
+
+<BaseLayout title="活動記録" description="古橋研究室の Medium に掲載された、横瀬部の週報とENgaWAインターンの記事の一覧です。">
+  <PageHeader
+    en="Stories"
+    ja="活動記録"
+    crop={[80, 82]}
+    zoom={190}
+    lead="古橋研究室の Medium に掲載された記事のうち、2026年4月以降の横瀬部の週報と、ENgaWAインターンの記録を新しい順に並べています。記事の要約はこのサイトで書いたもので、本文は Medium で読めます。"
+  />
+
+  <section class="st surface-paper" data-surface="paper" aria-label="記事の一覧">
+    <div class="wrap">
+      <form class="filters" aria-label="記事の絞り込み" onsubmit="return false" data-story-filter>
+        <fieldset>
+          <legend>活動の主体</legend>
+          <label class="chip"><input type="radio" name="subject" value="" checked /><span>すべて</span></label>
+          {
+            subjects.map((s) => (
+              <label class="chip">
+                <input type="radio" name="subject" value={s} />
+                <span>{s}</span>
+              </label>
+            ))
+          }
+        </fieldset>
+        <label class="year">
+          <span>年度</span>
+          <select name="year">
+            <option value="">すべて</option>
+            {years.map((y) => <option value={y}>{y}年度</option>)}
+          </select>
+        </label>
+        <p class="count t-mono" aria-live="polite" data-story-count>{stories.length} 件</p>
+      </form>
+      <div data-story-list>
+        <StoryList stories={stories} headingLevel="h2" />
+      </div>
+      <p class="scope">
+        研究室の授業・研究、ドローン部、YOKOZE Atlas に関する記事は載せていません。横瀬部の記事でも、内容や活動主体を確認中のものはまだ載せていません。
+      </p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .st {
+    padding-block: clamp(2.5rem, 5vw, 4rem) clamp(5rem, 9vw, 8rem);
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 1rem 2rem;
+    margin-bottom: 2.5rem;
+  }
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+  legend,
+  .year > span {
+    display: block;
+    width: 100%;
+    margin-bottom: 0.4rem;
+    font-size: 0.75rem;
+    color: var(--color-ink-soft);
+  }
+  .chip {
+    position: relative;
+  }
+  .chip input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .chip span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 1rem;
+    border: 1px solid var(--rule-paper);
+    font-size: 0.875rem;
+  }
+  .chip input:checked + span {
+    background: var(--color-forest);
+    color: var(--color-paper);
+  }
+  .chip input:focus-visible + span {
+    outline: 2px solid var(--color-mountain);
+    outline-offset: 2px;
+  }
+  select {
+    min-height: 44px;
+    padding: 0 2rem 0 0.9rem;
+    border: 1px solid var(--rule-paper);
+    background: var(--color-paper);
+    color: var(--color-forest);
+    font: inherit;
+    font-size: 0.875rem;
+  }
+  .count {
+    margin: 0 0 0.8rem;
+    color: var(--color-ink-soft);
+  }
+  .scope {
+    margin-top: 2.5rem;
+    max-width: 40em;
+    font-size: 0.85rem;
+    color: var(--color-ink-soft);
+  }
+</style>
+
+<script>
+  import { onPage } from '../../scripts/lifecycle';
+  onPage(() => {
+    const form = document.querySelector<HTMLFormElement>('[data-story-filter]');
+    if (!form) return;
+    const items = [...document.querySelectorAll<HTMLElement>('[data-story-list] .sl-item')];
+    const count = document.querySelector<HTMLElement>('[data-story-count]')!;
+    const apply = () => {
+      const subject = (form.querySelector<HTMLInputElement>('input[name="subject"]:checked')?.value) ?? '';
+      const year = form.querySelector<HTMLSelectElement>('select[name="year"]')!.value;
+      let n = 0;
+      items.forEach((el) => {
+        const s = el.querySelector('.sl-type')?.textContent?.trim() ?? '';
+        const ok = (!subject || s === subject) && (!year || el.dataset.year === year);
+        el.hidden = !ok;
+        if (ok) n++;
+      });
+      count.textContent = `${n} 件`;
+    };
+    form.addEventListener('change', apply);
+    return () => form.removeEventListener('change', apply);
+  });
+</script>

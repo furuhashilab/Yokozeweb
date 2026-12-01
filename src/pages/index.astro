@@ -1,0 +1,29 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Hero from '../components/home/Hero.astro';
+import AboutPreview from '../components/home/AboutPreview.astro';
+import FeaturedActivities from '../components/home/FeaturedActivities.astro';
+import MapPreview from '../components/home/MapPreview.astro';
+import LatestStories from '../components/home/LatestStories.astro';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: '横瀬部',
+  alternateName: 'Yokoze Field',
+  parentOrganization: { '@type': 'Organization', name: '青山学院大学 古橋研究室', url: 'https://furuhashilab.com/' },
+  areaServed: { '@type': 'Place', name: '埼玉県秩父郡横瀬町' },
+};
+---
+
+<BaseLayout
+  title="横瀬部 YOKOZE FIELD"
+  description="青山学院大学 古橋研究室の学生が、埼玉県横瀬町をフィールドに活動する「横瀬部」のウェブサイト。横瀬町の実際の等高線とともに、活動の記録を残しています。"
+  jsonLd={jsonLd}
+>
+  <Hero />
+  <AboutPreview />
+  <FeaturedActivities />
+  <MapPreview />
+  <LatestStories />
+</BaseLayout>
