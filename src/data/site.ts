@@ -17,4 +17,9 @@ export const EXTERNAL = [
   { label: '古橋研究室 ウェブサイト', url: 'https://furuhashilab.com/' },
   { label: '古橋研究室 GitHub', url: 'https://github.com/furuhashilab' },
   { label: '青山学院大学', url: 'https://www.aoyama.ac.jp/' },
+  { label: 'このサイトのリポジトリ（GitHub）', url: 'https://github.com/furuhashilab/Yokozeweb' },
+  {
+    label: '不具合を報告する（GitHub Issues）',
+    url: 'https://github.com/furuhashilab/Yokozeweb/issues/new?labels=bug',
+  },
 ] as const;
