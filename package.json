@@ -15,7 +15,8 @@
     "images": ".venv/bin/python scripts/optimize-images.py --src ../assets-original",
     "og": "node scripts/generate-og.mjs",
     "linkcheck": "node scripts/check-links.mjs",
-    "test": "npm run check && npm run build && npm run linkcheck"
+    "verify:images": "node scripts/verify-images.mjs",
+    "test": "npm run check && npm run build && npm run linkcheck && npm run verify:images"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.6",

@@ -80,6 +80,14 @@ function altimeter(): () => void {
     const scrollable = document.documentElement.scrollHeight - innerHeight;
     const p = scrollable > 0 ? Math.min(1, Math.max(0, scrollY / scrollable)) : 0;
     const elev = min + p * (max - min);
+    // モバイルでは、Hero の注記（スクロール標高の説明）が画面下端にあるあいだ標高計を退避し、注記を覆わない
+    const note = document.getElementById('altimeter-note');
+    if (note && matchMedia('(max-width: 760px)').matches) {
+      const r = note.getBoundingClientRect();
+      el.toggleAttribute('data-yield', r.top < innerHeight && r.bottom > innerHeight - el.offsetHeight - 24);
+    } else {
+      el.removeAttribute('data-yield');
+    }
     if (Math.abs(elev - last) < 0.05) return;
     last = elev;
     value.textContent = elev.toFixed(1);

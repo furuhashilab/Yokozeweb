@@ -6,10 +6,13 @@
 
 | # | 項目 | 現状 | 必要な対応 | 関係するファイル |
 |---|---|---|---|---|
-| A1 | 写真のウェブ掲載許可と撮影者 | 提供写真として掲載。撮影者名は「確認中」と表示 | 撮影者と掲載許可を確認し、`credit` を更新 | src/data/images.json |
-| A2 | 写真のライセンス | `license: pending`。サイトでは「転載・再配布不可」と表示 | ウェブ掲載許可とは別に、CC BY 4.0 等で再配布を認めるか決める。ソースコードのライセンスは写真に適用しない | src/data/images.json, README |
+| A1 | 写真の**撮影者・著作権者** | **ウェブサイトへの掲載許可は記録済み**（`webPublication.status: granted`、根拠：プロジェクト担当者からの連絡、確認日 2026-12-01）。撮影者・著作権者は未確認（`photographer` / `copyrightHolder: null`、`rightsHolderStatus: unconfirmed`） | 撮影者と著作権者を確認して記入。提供者と撮影者が別人なら、撮影者本人の許諾も確認する | src/data/images.json |
+| A2 | 写真の**再配布ライセンス** | `redistributionLicense: none`（再配布不可）。サイトでも「転載・再配布不可」と表示 | 掲載許可とは別に、CC BY 4.0 等で再配布を認めるかを著作権者が決める。ソースコードのライセンスは写真に適用しない | src/data/images.json, README |
+| A1b | 写真の**第三者の写り込み** | 全 10 枚とも `visual-check-no-issue`。ただし Claude による縮小表示での目視確認のみで、法的なクリアランスではない | 人が原寸で確認し、問題がなければ `cleared` に。問題があれば `needs-review` にすると公開対象から自動で外れる | src/data/images.json |
+| A1c | Git 履歴・公開済みサイトの写真 | 配信制御（YK-02）は**これから先のビルド**にだけ効く。過去のコミット（`public/images/landscapes/`）と、すでにデプロイ済みの GitHub Pages には写真が残っている | 非公開にすべき写真が出た場合は、履歴の書き換え（git filter-repo 等）と Pages の再デプロイ、キャッシュの扱いを別途判断する（今回は実施していない） | — |
+| A1d | 等高線（DEM10B を加工した図版）の測量法上の扱い | 地理院タイルのリアルタイム利用は出典明示のみで申請不要と確認。一方、DEM10B をダウンロードして加工した等高線 SVG/GeoJSON の公開について、承認申請が不要かどうかは**確認できていない**（国土地理院の「地図の利用手続ナビ」は対話形式のため） | 「地図の利用手続ナビ」（https://www.gsi.go.jp/LAW/2930-index.html）で要否を確認し、結果を docs/SOURCES.md に記録 | docs/SOURCES.md |
 | A3 | ソースコードのライセンス | 未定 | 研究室で決定し LICENSE を追加 | — |
-| A4 | 公開 URL（リポジトリ名） | 未定。`SITE_URL` / `BASE_PATH` で切り替え可能 | GitHub Pages の URL を決め、CI の設定を確認 | .github/workflows/deploy.yml |
+| A4 | 公開 URL（リポジトリ名） | `https://yudai1206.github.io/Yokozeweb/`（Pages 設定済み、デプロイは手動のみ） | 正式公開時に CI の設定を確認 | .github/workflows/deploy.yml |
 | A5 | 検索エンジン登録 | `noindex` + `robots.txt Disallow` | 正式公開時に `PUBLIC_ALLOW_INDEX=true` | deploy.yml |
 | A6 | Astro / Node.js の更新 | Node 22.19 のため Astro 7.3.8 に固定（npm audit：中程度 1 件、影響なし） | Node.js を 22.23.4 以上にしてから `astro@^7.4.13` へ | package.json, .nvmrc |
 | A7 | 活動地点 3 件の現地確認 | 記事＋OpenStreetMap の座標で `verified` にしている | 部員が地図上の位置を確認する（特に寺坂棚田は棚田全体のどこで作業したか） | src/data/locations.json |
@@ -35,6 +38,14 @@
 | C1 | IMG_8703.JPG（川） | 奥の人影の有無を元画像で確認。問題なければ台帳に追加 |
 | C2 | IMG_8695 / 8696（稲刈りの作業風景） | 写っている人の掲載許可が取れれば、ENgaWAインターンの写真として使える（顔が判別できない遠景） |
 | C3 | 写真の撮影場所 | キャプションは「横瀬町」までにとどめている。寺坂棚田などの具体名を出す場合は撮影者に確認 |
+
+## E. Phase 2 へ引き継ぐ指摘（Phase 1 の範囲外。Phase 1 開始時点のコミット 907180f から存在）
+
+| # | 項目 | 根拠 |
+|---|---|---|
+| E1 | ヘッダーのロゴリンク `.brand` の `aria-label`「横瀬部 トップへ」が表示文字「横瀬部 Yokoze Field」を含まない（axe: label-content-name-mismatch、デスクトップ全ページ） | axe 4.14.1。907180f のビルドでも同じ違反を確認 |
+| E2 | 地図上の活動地点ピンが近接し、モバイルでタップ領域の間隔が不足（axe: target-size、/map/ 390px） | 同上。一覧のボタン（44px）で同じ操作ができるため代替手段はある |
+| E3 | 開発サーバー（`astro dev`）は Vite の仕様でプロジェクト内のファイル（例 `/src/data/images.json`）を配信できる | 本番ビルド（dist）には含まれないことを確認済み。開発サーバーを外部に公開しない運用で回避 |
 
 ## D. 任意の改善
 

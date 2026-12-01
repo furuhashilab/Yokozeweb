@@ -7,7 +7,23 @@ import type { Place } from '../lib/places';
  * - 地図が使えない環境でも、同じ地点は HTML の一覧で閲覧できる
  * - 返り値の destroy() でマップとリスナーを破棄する（ページ遷移時）
  */
-const GSI_ATTR = '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>';
+/*
+ * 帰属表示（YK-09）。各データの利用条件（2026-12-01 確認）：
+ *  - 地理院タイル：リアルタイム読み込みは出典の明示のみで申請不要。「国土地理院」「地理院タイル」等と記載し、
+ *    地理院タイル一覧ページへリンクする（https://maps.gsi.go.jp/development/）
+ *  - 国土数値情報 N03：CC BY 4.0（出典の明示）
+ *  - OpenStreetMap：ODbL。「© OpenStreetMap contributors」と著作権ページへのリンク
+ * 同じ内容を地図の下の HTML（FieldMap.astro の .fm-credits）にも常時表示している。
+ */
+const EXT = 'target="_blank" rel="noopener"';
+const GSI_LIST = 'https://maps.gsi.go.jp/development/ichiran.html';
+const ATTR = {
+  pale: `<a href="${GSI_LIST}" ${EXT}>地理院タイル（淡色地図）</a>`,
+  dem: `陰影：<a href="${GSI_LIST}" ${EXT}>地理院タイル（標高タイル）</a>`,
+  contours: `等高線：<a href="${GSI_LIST}" ${EXT}>国土地理院 標高タイル（DEM10B）</a>を加工して作成`,
+  boundary: `町域：<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2025.html" ${EXT}>国土数値情報（行政区域データ）</a>（国土交通省）を加工して作成`,
+  osm: `活動地点の座標：<a href="https://www.openstreetmap.org/copyright" ${EXT}>© OpenStreetMap contributors</a>（ODbL）`,
+};
 
 function loadCss(href: string): Promise<void> {
   if (document.querySelector(`link[data-maplibre]`)) return Promise.resolve();
@@ -117,6 +133,7 @@ export function setupFieldMap(root: HTMLElement): () => void {
           'NavigationControl.ZoomIn': '拡大',
           'NavigationControl.ZoomOut': '縮小',
           'NavigationControl.ResetBearing': '北を上にする',
+          'AttributionControl.ToggleAttribution': '地図の出典の表示を切り替える',
         },
         style: {
           version: 8,
@@ -126,7 +143,7 @@ export function setupFieldMap(root: HTMLElement): () => void {
               tiles: ['https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png'],
               tileSize: 256,
               maxzoom: 18,
-              attribution: GSI_ATTR,
+              attribution: ATTR.pale,
             },
             dem: {
               type: 'raster-dem',
@@ -138,9 +155,10 @@ export function setupFieldMap(root: HTMLElement): () => void {
               greenFactor: 2.56,
               blueFactor: 0.01,
               baseShift: 0,
+              attribution: ATTR.dem,
             },
-            contours: { type: 'geojson', data: `${base}geojson/yokoze-contours.geojson` },
-            boundary: { type: 'geojson', data: `${base}geojson/yokoze-boundary.geojson` },
+            contours: { type: 'geojson', data: `${base}geojson/yokoze-contours.geojson`, attribution: ATTR.contours },
+            boundary: { type: 'geojson', data: `${base}geojson/yokoze-boundary.geojson`, attribution: ATTR.boundary },
           },
           layers: [
             { id: 'bg', type: 'background', paint: { 'background-color': '#111B18' } },
@@ -191,7 +209,7 @@ export function setupFieldMap(root: HTMLElement): () => void {
       map.addControl(
         new AttributionControl({
           compact: true,
-          customAttribution: ['等高線・陰影: 国土地理院 DEM10B を加工', '町域: 国土数値情報 N03', '地点座標 © OpenStreetMap contributors'],
+          customAttribution: ATTR.osm,
         }),
         'bottom-right',
       );
@@ -221,8 +239,11 @@ export function setupFieldMap(root: HTMLElement): () => void {
       if (initial && places.some((p) => p.id === initial)) map.jumpTo({ center: [places.find((p) => p.id === initial)!.lng, places.find((p) => p.id === initial)!.lat], zoom: 14.5 });
       const active = buttons.find((b) => b.getAttribute('aria-pressed') === 'true');
       if (active) markers.get(active.dataset.fmSelect!)?.el.classList.add('is-active');
-      // 帰属表示は折りたたんだ状態で始める（i ボタンで開ける）
-      map.once('load', () => canvas.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
+      // スマートフォンでは地図を覆わないよう帰属表示を折りたたんで始める（i ボタンで開ける）。
+      // 同じ出典は地図の直下の HTML に常時表示しているので、折りたたんでも出典は見える。
+      if (isSmallScreen()) {
+        map.once('load', () => canvas.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
+      }
       map.on('error', (e) => console.warn('[fieldmap]', e.error?.message));
     } catch (err) {
       console.warn('[fieldmap] 地図を初期化できませんでした', err);

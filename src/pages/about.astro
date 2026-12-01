@@ -6,6 +6,7 @@ import Picture from '../components/common/Picture.astro';
 import { url } from '../lib/url';
 import { getImage, TAGS } from '../lib/content';
 import { terrain, lat, lon } from '../lib/terrain';
+import { BUKO } from '../data/landmarks';
 
 const M = 'https://medium.com/furuhashilab';
 const t = terrain.town;
@@ -74,12 +75,18 @@ const labHistory = [
         </p>
         <dl class="area-dl t-mono">
           <div><dt>町域の面積</dt><dd>約 {t.areaKm2} km²</dd></div>
-          <div><dt>町域内の標高</dt><dd>{t.minElev} m から {t.maxElev} m</dd></div>
-          <div><dt>最高点の位置</dt><dd>{lat(t.maxAt[1])} {lon(t.maxAt[0])}（武甲山付近）</dd></div>
+          <div><dt>町域内の標高（DEM10B）</dt><dd>{t.minElev} m から {t.maxElev} m</dd></div>
+          <div><dt>DEM 最大値の地点</dt><dd>{lat(t.maxAt[1])} {lon(t.maxAt[0])}（武甲山付近）</dd></div>
+          <div>
+            <dt>武甲山の公表標高</dt>
+            <dd>
+              {BUKO.publishedElevation.toLocaleString('ja-JP')} m（出典：<a class="text-link" href={BUKO.sourceUrl} target="_blank" rel="noopener">{BUKO.source}</a>）
+            </dd>
+          </div>
           <div><dt>重心</dt><dd>{lat(t.centroid[1])} {lon(t.centroid[0])}</dd></div>
         </dl>
         <p class="area-note">
-          数値は国土地理院 DEM10B（10 m メッシュ）と国土数値情報 N03 から算出した値です。公表されている町の面積や山頂の標高とは一致しない場合があります。
+          面積と標高は国土地理院 DEM10B（10 m メッシュ）と国土数値情報 N03 から算出した値で、公表されている町の面積や山頂の標高とは一致しません（DEM の最大値 {t.maxElev} m は武甲山の公表標高 {BUKO.publishedElevation.toLocaleString('ja-JP')} m とは別の値です）。サイト右端の「スクロール標高」は、ページの位置をこの標高差に置き換えた演出値で、現在地の標高ではありません。
         </p>
       </div>
       <div class="area-fig">

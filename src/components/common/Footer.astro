@@ -15,8 +15,8 @@ const t = terrain.town;
         青山学院大学 古橋研究室
       </p>
       <p class="ftr-summit t-mono">
-        武甲山付近 {lat(t.maxAt[1])} {lon(t.maxAt[0])}<br />
-        DEM10B 町域内最大 {t.maxElev} m
+        DEM10B 町域内最大 {t.maxElev} m（公表標高ではありません）<br />
+        地点 {lat(t.maxAt[1])} {lon(t.maxAt[0])}（武甲山付近）
       </p>
     </div>
 
@@ -47,13 +47,13 @@ const t = terrain.town;
       <h2 class="ftr-h">クレジット</h2>
       <dl>
         <dt>写真</dt>
-        <dd>横瀬部 提供（2026年10月 横瀬町内で撮影）。ライセンス未確定のため、転載・再配布はできません。</dd>
+        <dd>横瀬部 提供（2026年10月 横瀬町内で撮影）。このサイトへの掲載許可を得て使用しています。転載・再配布はできません（サイトのソースコードのライセンスは写真には適用されません）。</dd>
         <dt>等高線</dt>
-        <dd>国土地理院 標高タイル（DEM10B）を加工して作成</dd>
+        <dd><a class="cr-link" href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院 標高タイル（DEM10B）</a>を加工して作成</dd>
         <dt>町域</dt>
-        <dd>国土数値情報（行政区域データ）国土交通省 を加工して作成</dd>
+        <dd><a class="cr-link" href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2025.html" target="_blank" rel="noopener">国土数値情報（行政区域データ）</a>（国土交通省）を加工して作成</dd>
         <dt>地図</dt>
-        <dd>地理院タイル（国土地理院）／活動地点の座標 © OpenStreetMap contributors（ODbL）</dd>
+        <dd><a class="cr-link" href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>（国土地理院）／活動地点の座標 <a class="cr-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>（ODbL）</dd>
       </dl>
     </div>
   </div>
@@ -139,6 +139,10 @@ const t = terrain.town;
   }
   dd {
     margin: 0;
+  }
+  .cr-link {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
   .ftr-base {
     position: relative;

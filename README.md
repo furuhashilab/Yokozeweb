@@ -19,7 +19,7 @@ npm ci            # 依存パッケージのインストール
 npm run dev       # 開発サーバー http://localhost:4321/
 npm run build     # dist/ に静的サイトを出力
 npm run preview   # dist/ をローカルで確認
-npm test          # 型チェック → ビルド → 内部リンクチェック
+npm test          # 型チェック → ビルド → 内部リンクチェック → 画像台帳との照合
 ```
 
 ポート 4321 が使用中のときは、Astro が自動で別のポート（4322 など）を使います。
@@ -57,13 +57,16 @@ CI の設定は `.github/workflows/deploy.yml` にあります（未実行）。
 public/
   terrain/yokoze-contours.svg     等高線（50 m 間隔）。Hero・背景・図版で使う
   geojson/                        地図用の等高線（20 m 間隔）と町域
-  images/landscapes/              最適化済みの写真（WebP、メタデータ削除済み）
   og.png                          OGP 画像
+  （写真は置かない。public/ のファイルは公開条件に関係なく配信されるため）
+media/landscapes/                 配信用の写真（WebP、メタデータ削除済み）。公開条件を満たすものだけがビルド時に dist/ へコピーされる
 src/
   content/activities/*.md         活動（親データ）
   content/stories/*.md            Medium 記事の台帳
   data/locations.json             活動地点
-  data/images.json                画像台帳
+  data/images.json                画像台帳（掲載許可・撮影者・写り込み・再配布ライセンスを分けて記録）
+  data/landmarks.ts               公表値（武甲山の公表標高と出典）
+  integrations/approved-photos.mjs 公開条件を満たす写真だけを配信するビルド処理
   data/terrain-meta.json          等高線の生成条件・標高統計（自動生成）
   data/site.ts                    ナビゲーションと確認済み外部リンク
   components/ layouts/ pages/ scripts/ styles/ lib/
@@ -72,6 +75,8 @@ scripts/
   optimize-images.py              写真の最適化
   generate-og.mjs                 OGP 画像の生成
   check-links.mjs                 内部リンクチェック
+  image-policy.mjs                写真の公開条件（唯一の判定）
+  verify-images.mjs               成果物と画像台帳の照合（不整合で exit 1）
 docs/                             設計・運用ドキュメント
 ```
 
@@ -90,5 +95,8 @@ docs/                             設計・運用ドキュメント
 ## ライセンス
 
 - **ソースコード**：未定（研究室で決めてください）。
-- **写真**：横瀬部の提供写真。ウェブサイトでの使用のみ。**ソースコードのライセンスは写真には適用されません。**再配布・CC BY 等のライセンスは未確定です。
+- **写真**：横瀬部の提供写真。**このウェブサイトへの掲載許可のみ**を得ています（記録：`src/data/images.json` の `webPublication`）。撮影者・著作権者は未確認、再配布ライセンスはなし（`redistributionLicense: none`）です。**ソースコードのライセンスは写真には適用されません。**
+  - 写真の公開条件（掲載許可・人物なし・写り込み確認済み）は `scripts/image-policy.mjs` で一元管理し、条件を満たさない写真は HTML にもビルド成果物にも入りません。`npm run verify:images` が成果物と台帳を照合し、不整合があれば CI が失敗します。
+  - 元写真（`assets-original/`）はリポジトリの外に置き、コミットしません。
+  - 注意：この仕組みは今後のビルドに効くもので、過去のコミット履歴やデプロイ済みのサイトに含まれる写真を消すものではありません。
 - **等高線・町域データ**：国土地理院・国土数値情報を加工して作成（各出典の利用規約に従い出典を表示）。
