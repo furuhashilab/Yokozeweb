@@ -3,6 +3,7 @@ import { url } from '../../lib/url';
 import { terrain, toSvg, lat, lon } from '../../lib/terrain';
 import { getImage } from '../../lib/content';
 import Picture from '../common/Picture.astro';
+import { BUKO } from '../../data/landmarks';
 
 const [W, H] = terrain.size;
 const t = terrain.town;
@@ -44,10 +45,15 @@ const photo = await getImage('buko-gold');
   <div class="hero-grid">
     <p class="hero-tag" lang="ja">横瀬を、私たちのフィールドに。</p>
 
+    <!-- 公表標高（出典付き）と、DEM から算出した値を分けて表示する（YK-03） -->
     <div class="hero-summit t-mono" data-hero-label>
-      <span class="hs-name">武甲山</span>
-      <span class="hs-coord">{lat(t.maxAt[1])} {lon(t.maxAt[0])}</span>
-      <span>{t.maxElev} m<small>（DEM10B の町域内最大値）</small></span>
+      <span class="hs-name">{BUKO.name}</span>
+      <span class="hs-pub">
+        公表標高 {BUKO.publishedElevation.toLocaleString('ja-JP')} m
+        <small>出典：<a href={BUKO.sourceUrl} target="_blank" rel="noopener">{BUKO.sourceShort}<span class="sr-only">（新しいタブで開きます）</span></a></small>
+      </span>
+      <span class="hs-dem">DEM最大値 {t.maxElev} m<small class="hs-dem-long">（DEM10B・町域内の10mメッシュ）</small><small class="hs-dem-short">（DEM10B）</small></span>
+      <span class="hs-coord">{lat(t.maxAt[1])} {lon(t.maxAt[0])}（DEM最大値の地点）</span>
     </div>
 
     <h1 id="hero-title" class="hero-title t-display">
@@ -57,6 +63,9 @@ const photo = await getImage('buko-gold');
     </h1>
 
     <p class="hero-org">Furuhashi Lab / Aoyama Gakuin University</p>
+    <p class="hero-note t-mono" id="altimeter-note">
+      画面端の「スクロール標高」は、ページの位置を町域内の標高差（{t.minElev}–{t.maxElev} m・DEM10B）に置き換えた演出値です。現在地の標高や実測値ではありません。
+    </p>
 
     {
       photo && (
@@ -72,13 +81,13 @@ const photo = await getImage('buko-gold');
     <dl class="hero-legend t-mono">
       <div><dt><i class="lg lg-line"></i></dt><dd>等高線 50 m 間隔</dd></div>
       <div><dt><i class="lg lg-major"></i></dt><dd>主曲線 250 m ごと</dd></div>
-      <div><dt><i class="lg lg-live"></i></dt><dd>標高計の現在値</dd></div>
+      <div><dt><i class="lg lg-live"></i></dt><dd>スクロール標高に近い線</dd></div>
       <div><dt><i class="lg lg-bound"></i></dt><dd>横瀬町 町境</dd></div>
       <div class="lg-src"><dd>国土地理院 DEM10B ／ 国土数値情報 N03 を加工</dd></div>
     </dl>
 
-    <a class="hero-scroll t-mono" href="#about-preview" aria-label="次のセクションへ（スクロールすると標高計の値が上がります）">
-      <span aria-hidden="true">スクロールして標高を上がる</span>
+    <a class="hero-scroll t-mono" href="#about-preview">
+      <span class="hs-scroll-text">次のセクションへ</span>
       <i aria-hidden="true"></i>
     </a>
   </div>
@@ -146,7 +155,7 @@ const photo = await getImage('buko-gold');
     min-height: 100svh;
     display: grid;
     grid-template-columns: repeat(12, 1fr);
-    grid-template-rows: var(--header-h) 1fr auto auto;
+    grid-template-rows: var(--header-h) 1fr auto auto auto;
     column-gap: 1rem;
     padding: 0 var(--gutter-r, var(--gutter)) clamp(1.25rem, 3vh, 2.25rem) var(--gutter);
     pointer-events: none;
@@ -169,7 +178,8 @@ const photo = await getImage('buko-gold');
     position: absolute;
     left: var(--sum-x, 34%);
     top: var(--sum-y, 46%);
-    translate: 46px -50%;
+    /* 4 行のラベルがタイトルに掛からないよう、十字の右上に寄せる */
+    translate: 46px -82%;
     display: grid;
     gap: 0.1rem;
     padding-left: 0.75rem;
@@ -185,6 +195,19 @@ const photo = await getImage('buko-gold');
   .hero-summit small {
     font-size: 0.68rem;
     color: var(--color-sage-light);
+    margin-left: 0.35em;
+  }
+  .hero-summit a {
+    color: var(--color-paper);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .hs-coord {
+    font-size: 0.68rem;
+    color: var(--color-sage-light);
+  }
+  .hs-dem-short {
+    display: none;
   }
   .hero-title {
     grid-column: 1 / -1;
@@ -223,6 +246,16 @@ const photo = await getImage('buko-gold');
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
+  /* スクロール標高が演出値であることの注記（YK-03）。モバイルでも隠さない */
+  .hero-note {
+    grid-column: 1 / span 7;
+    grid-row: 5;
+    margin: 0.6rem 0 0;
+    max-width: 46em;
+    font-size: 0.68rem;
+    line-height: 1.6;
+    color: var(--color-sage-light);
+  }
   .hero-photo {
     position: absolute;
     top: calc(var(--header-h) + 3.5rem);
@@ -255,7 +288,7 @@ const photo = await getImage('buko-gold');
   }
   .hero-legend {
     grid-column: 9 / -1;
-    grid-row: 4;
+    grid-row: 4 / span 2;
     align-self: end;
     display: grid;
     grid-template-columns: repeat(2, auto);
@@ -345,14 +378,45 @@ const photo = await getImage('buko-gold');
     .hero-org {
       grid-column: 1 / -1;
       font-size: 0.7rem;
-      padding-right: 7.5rem; /* 右下の標高計と重ならないように */
+      padding-right: 0;
     }
-    .hero-scroll span {
+    .hero-grid {
+      /* 2 行目は写真＋キャプションより高くし、その下端に山頂ラベルを置く。
+         下端は右下の標高計（固定表示）と重ならないよう余白を取る */
+      /* 写真（幅 30vw・縦横比 3:5 → 高さ 50vw）＋キャプション 2 行＋山頂ラベル 4 行ぶん */
+      grid-template-rows: var(--header-h) minmax(calc(50vw + 10.5rem), 1fr) auto auto auto;
+      padding-bottom: 4rem;
+    }
+    .hero-note {
+      grid-column: 1 / -1;
+      font-size: 0.66rem;
+    }
+    /* 文字は隠すが、リンクの名前として読み上げられるようにする */
+    .hero-scroll .hs-scroll-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+    /* モバイルでは地図上に浮かべず、写真の下に通常の流れで置く。
+       公表標高の出典と DEM の注記は残し、座標だけ省略する */
+    .hero-summit {
+      position: static;
+      translate: none;
+      grid-column: 1 / span 10;
+      grid-row: 2;
+      align-self: end;
+      margin: 0 0 1rem;
+      font-size: 0.7rem;
+    }
+    .hero-summit .hs-coord,
+    .hs-dem-long {
       display: none;
     }
-    .hero-summit small,
-    .hero-summit .hs-coord {
-      display: none;
+    .hs-dem-short {
+      display: inline;
     }
     .hero-title {
       font-size: 21vw;
@@ -438,7 +502,9 @@ const photo = await getImage('buko-gold');
     };
     addEventListener('yokoze:elev', onElev);
     cleanups.push(() => removeEventListener('yokoze:elev', onElev));
-    dispatchEvent(new Event('scroll'));
+    // 初期表示：標高計は値が変わらないとイベントを出さないため、表示中の値から直接反映する
+    const current = Number(document.querySelector('[data-alt-value]')?.textContent);
+    if (Number.isFinite(current)) onElev(new CustomEvent('yokoze:elev', { detail: { elev: current } }));
 
     if (!reduced) {
       const { gsap } = await import('gsap');

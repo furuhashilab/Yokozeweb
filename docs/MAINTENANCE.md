@@ -79,14 +79,27 @@ draft: true                       # 公開してよければ false
 ## 4. 写真を追加する
 
 1. 人物・車のナンバー・表札などが写っていないか確認する。
-2. 元写真を `assets-original/`（リポジトリの外）に置く。
-3. `src/data/images.json` に項目を追加する（`width` などは空でよい）。`alt` には写っているものを具体的に書く。
+2. 元写真を `assets-original/`（リポジトリの外）に置く。**`public/` には絶対に置かない**（置くと公開条件に関係なく配信され、検証で CI が失敗する）。
+3. `src/data/images.json` に項目を追加する。権利情報は**項目ごとに分けて**書く：
+
+| 項目 | 書き方 |
+|---|---|
+| `webPublication.status` | このサイトへの掲載許可。`granted` / `pending` / `revoked`。**granted のときだけ公開される** |
+| `webPublication.basis` / `confirmedAt` | 誰から・どの連絡で許可を得たか、確認した日 |
+| `photographer` / `copyrightHolder` | 撮影者・著作権者。わからなければ `null` のまま（推測で埋めない）。確認できたら `rightsHolderStatus: confirmed` |
+| `thirdParty.status` | 人物以外の写り込み（ナンバー、表札、私有地、他人の著作物など）。`unchecked` / `needs-review` は公開されない。目視で問題なし＝`visual-check-no-issue`、権利者の確認まで済み＝`cleared` |
+| `containsPeople` | 人物が写っていれば `true`（公開されない） |
+| `redistributionLicense` | 再配布ライセンス。決まっていなければ `none`。掲載許可とは別物 |
+
 4. 実行：
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r scripts/requirements.txt   # 初回のみ
-npm run images          # WebP を 5 サイズ生成し、EXIF/GPS を削除、台帳を更新
+npm run images          # 公開条件を満たす写真だけ WebP を 5 サイズ生成（media/landscapes/）、EXIF/GPS を削除、台帳を更新
+npm test                # ビルド後に verify:images が成果物と台帳を照合する
 ```
+
+**写真を非公開にするとき**は、`webPublication.status` を `revoked`、または `thirdParty.status` を `needs-review` にしてビルドするだけです。`media/` のファイルは消さなくても配信されません。ただし、すでにデプロイ済みのサイトや Git の履歴からは消えないので、必要なら別途対応してください（CONTENT_TODO A1c）。
 
 ## 5. 等高線を作り直す（通常は不要）
 

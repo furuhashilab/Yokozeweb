@@ -1,8 +1,10 @@
 import { getCollection, getEntries, type CollectionEntry } from 'astro:content';
+import { isPublishable } from '../../scripts/image-policy.mjs';
 
 /**
  * 公開ビルドに含めるのは「draft: false かつ verificationStatus: verified」のものだけ。
- * 画像は publicationApproved: true かつ人物を含まないものだけ。
+ * 画像は scripts/image-policy.mjs の公開条件（掲載許可・人物なし・写り込み確認済み）を満たすものだけ。
+ *   → HTML に出さないだけでなく、配信ファイル自体も src/integrations/approved-photos.mjs が同じ条件で選別する。
  * 地点は verified かつ座標を持つものだけ。
  */
 export const isPublic = (d: { draft?: boolean; verificationStatus?: string }) =>
@@ -28,13 +30,13 @@ export async function getLocations() {
 export async function resolveImages(refs: { collection: 'images'; id: string }[] = []) {
   if (!refs.length) return [];
   const items = await getEntries(refs);
-  return items.filter((i): i is CollectionEntry<'images'> => !!i && i.data.publicationApproved && !i.data.containsPeople);
+  return items.filter((i): i is CollectionEntry<'images'> => !!i && isPublishable(i.data));
 }
 
 export async function getImage(id: string) {
   const all = await getCollection('images');
   const img = all.find((i) => i.id === id);
-  return img && img.data.publicationApproved && !img.data.containsPeople ? img : undefined;
+  return img && isPublishable(img.data) ? img : undefined;
 }
 
 export const TAGS = {

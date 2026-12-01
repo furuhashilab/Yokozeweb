@@ -123,9 +123,28 @@ const images = defineCollection({
     capturedAt: z.string(),
     credit: z.string(),
     source: z.enum(['user-provided', 'external']),
-    license: z.string(),
-    publicationApproved: z.boolean(),
+    // --- 権利情報（YK-01）。掲載許可・撮影者／著作権者・写り込み・再配布ライセンスを別々に管理する ---
+    /** ウェブサイトへの掲載許可。granted のときだけ公開対象になる */
+    webPublication: z.object({
+      status: z.enum(['granted', 'pending', 'revoked']),
+      /** 許可の根拠（誰から・どの連絡で） */
+      basis: z.string(),
+      /** 許可を確認した日（YYYY-MM-DD） */
+      confirmedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+    }),
+    /** 撮影者・著作権者。未確認なら null（推測で埋めない） */
+    photographer: z.string().nullable(),
+    copyrightHolder: z.string().nullable(),
+    rightsHolderStatus: z.enum(['unconfirmed', 'confirmed']),
+    /** 第三者の写り込み（人物以外：車両ナンバー、表札、私有地、著作物など）の確認状況 */
+    thirdParty: z.object({
+      status: z.enum(['unchecked', 'needs-review', 'visual-check-no-issue', 'cleared']),
+      checkedAt: z.string().nullable(),
+      notes: z.string(),
+    }),
     containsPeople: z.boolean(),
+    /** 再配布ライセンス。掲載許可とは別。none = 再配布不可（ソースコードのライセンスは適用しない） */
+    redistributionLicense: z.string(),
     width: z.number().int(),
     height: z.number().int(),
     sizes: z.array(z.number().int()),

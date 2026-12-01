@@ -91,6 +91,16 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
       }
     </div>
   </div>
+  <!-- 地図の出典（YK-09）。地図内の帰属表示を折りたたんでいても、ここで常に確認できる -->
+  <div class="fm-credits">
+    <p class="fm-credits-h">地図の出典</p>
+    <ul>
+      <li>下地・陰影：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（淡色地図・標高タイル）<span class="sr-only">（新しいタブで開きます）</span></a>（国土地理院）</li>
+      <li>等高線：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院 標高タイル（DEM10B）<span class="sr-only">（新しいタブで開きます）</span></a>を加工して作成</li>
+      <li>町域：<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2025.html" target="_blank" rel="noopener">国土数値情報（行政区域データ）<span class="sr-only">（新しいタブで開きます）</span></a>（国土交通省）を加工して作成（CC BY 4.0）</li>
+      <li>活動地点の座標：<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors<span class="sr-only">（新しいタブで開きます）</span></a>（Open Database License）</li>
+    </ul>
+  </div>
   <script type="application/json" data-fm-places set:html={JSON.stringify(places)} />
 </div>
 
@@ -340,8 +350,48 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
   .fm :global(.fm-pin.is-active span) {
     color: var(--color-gold);
   }
+  /* 地図内の帰属表示：暗い地図上でも読める配色にし、リンクは下線で識別できるようにする（YK-09） */
   .fm :global(.maplibregl-ctrl-attrib) {
     font-size: 11px;
+    background: rgb(17 27 24 / 0.88);
+    color: var(--color-paper);
+  }
+  .fm :global(.maplibregl-ctrl-attrib a) {
+    color: var(--color-paper);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+  .fm :global(.maplibregl-ctrl-attrib a:focus-visible),
+  .fm :global(.maplibregl-ctrl-attrib-button:focus-visible) {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 1px;
+  }
+  .fm :global(.maplibregl-ctrl-attrib-button) {
+    background-color: var(--color-paper);
+  }
+  .fm-credits {
+    padding-block: 0.9rem 0.4rem;
+    font-size: 0.75rem;
+    line-height: 1.7;
+    color: var(--color-sage-light);
+  }
+  .fm-credits-h {
+    margin: 0 0 0.25rem;
+    font-weight: 700;
+    color: var(--color-paper);
+  }
+  .fm-credits ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.1rem 1.5rem;
+  }
+  .fm-credits a {
+    color: var(--color-paper);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
   .fm :global(.maplibregl-ctrl-group) {
     border-radius: 0;

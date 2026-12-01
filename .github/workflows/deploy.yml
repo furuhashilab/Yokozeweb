@@ -53,6 +53,10 @@ jobs:
           BASE_PATH: ${{ steps.pages.outputs.base_path || format('/{0}', github.event.repository.name) }}
         run: npm run linkcheck
 
+      # 成果物の画像と画像台帳の公開条件を照合。非公開の写真が含まれていれば失敗する（YK-02）
+      - name: Verify published images against ledger
+        run: npm run verify:images
+
       - name: Audit dependencies
         run: npm audit --omit=dev --audit-level=high
 

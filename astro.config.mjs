@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
+import approvedPhotos from './src/integrations/approved-photos.mjs';
 
 /**
  * GitHub Pages のプロジェクトサイト（https://<user>.github.io/<repo>/）でも
@@ -18,7 +19,8 @@ export default defineConfig({
   trailingSlash: 'always',
   // CSS は小さいので HTML に埋め込み、描画を止めるリクエストを減らす
   build: { format: 'directory', inlineStylesheets: 'always' },
-  integrations: [sitemap()],
+  // approvedPhotos: 公開条件を満たす写真だけを dist にコピーする（YK-02）
+  integrations: [sitemap(), approvedPhotos()],
   vite: {
     plugins: [tailwindcss()],
     // MapLibre（約 1.1MB、gzip 約 300KB）は Field Map が画面に近づいたときだけ動的に読み込むため、警告の閾値を上げる

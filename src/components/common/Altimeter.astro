@@ -7,12 +7,13 @@ const pos = (e: number) => ((e - minElev) / (maxElev - minElev)) * 100;
 ---
 
 <!--
-  標高計：ページのスクロール位置を、横瀬町の実際の標高レンジ（DEM10B の町域内最小値〜最大値）に対応させて表示する。
-  スクロール量を示す装飾的なインジケーターなので支援技術からは隠す（同じ情報は本文中にもある）。
+  スクロール標高：ページのスクロール位置を、横瀬町の標高レンジ（DEM10B の町域内最小値〜最大値）に置き換えて表示する演出。
+  現在地の標高・実測値・武甲山の公表標高ではない（YK-03）。意味は Home の Hero 下部と About に文章で説明している。
+  スクロール量を示す装飾的なインジケーターなので支援技術からは隠す。
 -->
 <div class="alt" data-altimeter data-min={minElev} data-max={maxElev} aria-hidden="true">
   <div class="alt-read t-mono">
-    <span class="alt-k">標高</span>
+    <span class="alt-k">スクロール標高</span>
     <span class="alt-v" data-alt-value>{minElev.toFixed(1)}</span><span class="alt-u">m</span>
   </div>
   <div class="alt-track">
@@ -26,7 +27,7 @@ const pos = (e: number) => ((e - minElev) / (maxElev - minElev)) * 100;
     <span class="alt-marker" data-alt-marker></span>
   </div>
   <div class="alt-ends t-mono">
-    <span>武甲山 {maxElev}</span>
+    <span>DEM最大 {maxElev}</span>
   </div>
 </div>
 
@@ -129,6 +130,11 @@ const pos = (e: number) => ((e - minElev) / (maxElev - minElev)) * 100;
     :global(html[data-under='paper']) .alt {
       background: var(--color-paper);
       border-color: var(--rule-paper);
+    }
+    /* Hero の注記と重なる位置にあるあいだは退避（src/scripts/motion.ts が data-yield を付ける） */
+    .alt[data-yield] {
+      opacity: 0;
+      visibility: hidden;
     }
   }
 </style>
