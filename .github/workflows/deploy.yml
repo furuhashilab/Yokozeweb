@@ -33,21 +33,24 @@ jobs:
       - name: Type check (astro check + tsc)
         run: npm run check
 
+      # Pages の設定取得はデプロイ時だけ（Pages を有効にするまでは push / PR で失敗しないように）
       - name: Configure Pages
         id: pages
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/configure-pages@v5
 
       - name: Build
         env:
-          SITE_URL: ${{ steps.pages.outputs.origin }}
-          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          # デプロイ時は Pages の値、それ以外は https://<owner>.github.io/<repo> を想定してビルド
+          SITE_URL: ${{ steps.pages.outputs.origin || format('https://{0}.github.io', github.repository_owner) }}
+          BASE_PATH: ${{ steps.pages.outputs.base_path || format('/{0}', github.event.repository.name) }}
           # 公開前は検索エンジンに登録させない。正式公開時に true にする。
           PUBLIC_ALLOW_INDEX: 'false'
         run: npm run build
 
       - name: Link check
         env:
-          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          BASE_PATH: ${{ steps.pages.outputs.base_path || format('/{0}', github.event.repository.name) }}
         run: npm run linkcheck
 
       - name: Audit dependencies
