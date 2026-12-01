@@ -134,3 +134,5 @@ About の「古橋研究室と横瀬町」で、横瀬部の活動ではない�
 | https://furuhashilab.com/ | 200（「古橋研究室 \| 一億総伊能化」）。Medium publication の説明文に記載のある URL |
 | https://github.com/furuhashilab | 200。同上 |
 | https://www.aoyama.ac.jp/ | 200 |
+| https://github.com/furuhashilab/Yokozeweb | 200（2026-12-01）。このサイトのソースコード（公開リポジトリ） |
+| https://github.com/furuhashilab/Yokozeweb/issues/new?labels=bug | 200（2026-12-01）。Issues 有効。`bug` ラベルは権限のある人にだけ自動で付く |
