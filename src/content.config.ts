@@ -143,7 +143,7 @@ const images = defineCollection({
       notes: z.string(),
     }),
     containsPeople: z.boolean(),
-    /** 再配布ライセンス。掲載許可とは別。none = 再配布不可（ソースコードのライセンスは適用しない） */
+    /** 再配布ライセンス。掲載許可とは別。none = 再配布不可（サイトの CC BY 4.0 は適用しない） */
     redistributionLicense: z.string(),
     width: z.number().int(),
     height: z.number().int(),

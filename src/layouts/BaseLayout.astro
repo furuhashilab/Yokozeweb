@@ -33,6 +33,7 @@ const allowIndex = import.meta.env.PUBLIC_ALLOW_INDEX === 'true';
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    <link rel="license" href="https://creativecommons.org/licenses/by/4.0/" />
     {!allowIndex && <meta name="robots" content="noindex, nofollow" />}
     <meta name="theme-color" content="#111B18" />
     <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
