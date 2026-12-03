@@ -58,7 +58,7 @@ const t = terrain.town;
     </div>
   </div>
   <div class="ftr-base wrap t-mono">
-    <p>© 2026 横瀬部 / 古橋研究室 ・ <a href="https://creativecommons.org/licenses/by/4.0/deed.ja" target="_blank" rel="license noopener">CC BY 4.0<span class="sr-only">（新しいタブで開きます）</span></a>（写真・地図・外部データを除く）</p>
+    <p>© 2026 横瀬部 / 古橋研究室 ・ <a class="cr-link" href="https://creativecommons.org/licenses/by/4.0/deed.ja" target="_blank" rel="license noopener">CC BY 4.0<span class="sr-only">（新しいタブで開きます）</span></a><span class="ftr-nowrap">（写真・地図・外部データを除く）</span></p>
     <p><a href={url('/about/#sources')}>データの出典と生成条件</a></p>
   </div>
 </footer>
@@ -157,6 +157,9 @@ const t = terrain.town;
   }
   .ftr-base p {
     margin: 0;
+  }
+  .ftr-nowrap {
+    white-space: nowrap;
   }
   @media (max-width: 960px) {
     .ftr-id {
