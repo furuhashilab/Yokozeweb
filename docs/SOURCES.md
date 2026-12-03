@@ -135,4 +135,4 @@ About の「古橋研究室と横瀬町」で、横瀬部の活動ではない�
 | https://github.com/furuhashilab | 200。同上 |
 | https://www.aoyama.ac.jp/ | 200 |
 | https://github.com/furuhashilab/Yokozeweb | 200（2026-12-01）。このサイトのソースコード（公開リポジトリ） |
-| https://github.com/furuhashilab/Yokozeweb/issues/new?labels=bug | 200（2026-12-01）。Issues 有効。`bug` ラベルは権限のある人にだけ自動で付く |
+| https://github.com/furuhashilab/Yokozeweb/issues/2 | 200（2026-12-03）。サイトの不具合報告用の Issue（#2「不具合報告」）。フッターの「不具合を報告する」からリンクし、報告はこの Issue へのコメントで受け付ける |

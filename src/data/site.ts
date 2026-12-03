@@ -20,6 +20,6 @@ export const EXTERNAL = [
   { label: 'このサイトのリポジトリ（GitHub）', url: 'https://github.com/furuhashilab/Yokozeweb' },
   {
     label: '不具合を報告する（GitHub Issues）',
-    url: 'https://github.com/furuhashilab/Yokozeweb/issues/new?labels=bug',
+    url: 'https://github.com/furuhashilab/Yokozeweb/issues/2',
   },
 ] as const;
